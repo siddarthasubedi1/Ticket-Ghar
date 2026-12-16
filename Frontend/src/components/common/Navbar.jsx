@@ -27,12 +27,14 @@ const Navbar = () => {
 
             {/* Desktop navigation */}
             <div className="hidden items-center gap-2 whitespace-nowrap text-base font-medium text-slate-700 shadow-amber-500 md:flex md:gap-4 md:font-semibold lg:gap-10 lg:font-bold">
+                <Link to="/" className="transition-colors duration-200 hover:text-orange-700">Home</Link>
                 <Link to="/buses" className="transition-colors duration-200 hover:text-orange-700">Buses</Link>
                 <Link to="/flights" className="transition-colors duration-200 hover:text-orange-700">Flights</Link>
                 <Link to="/cable-car" className="transition-colors duration-200 hover:text-orange-700">Cable Car</Link>
                 <Link to="/paragliding" className="transition-colors duration-200 hover:text-orange-700">Paragliding</Link>
                 <Link to="/travel" className="transition-colors duration-200 hover:text-orange-700">Travel</Link>
                 <Link to="/about" className="transition-colors duration-200 hover:text-orange-700">About</Link>
+                <Link to="/contact" className="transition-colors duration-200 hover:text-orange-700">Contact</Link>
             </div>
 
             {/* Desktop buttons */}
@@ -44,7 +46,7 @@ const Navbar = () => {
                     My Bookings
                 </Link>
                 <Link
-                    to="/signin"
+                    to="/register"
                     className="whitespace-nowrap rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition duration-200 hover:bg-slate-700 hover:shadow-lg"
                 >
                     Sign in
@@ -70,16 +72,18 @@ const Navbar = () => {
                     } absolute left-0 right-0 top-full z-50 border-t border-slate-200 bg-[#f8f7f3] shadow-lg md:hidden`}
             >
                 <div className="flex flex-col gap-4 px-4 py-4 text-base font-medium text-slate-700">
+                    <Link to="/" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Home</Link>
                     <Link to="/buses" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Buses</Link>
                     <Link to="/flights" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Flights</Link>
                     <Link to="/cable-car" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Cable Car</Link>
                     <Link to="/paragliding" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Paragliding</Link>
                     <Link to="/travel" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Travel</Link>
                     <Link to="/about" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">About</Link>
+                    <Link to="/contact" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Contact</Link>
 
                     <div className="flex flex-col gap-3 border-t border-slate-200 pt-4">
                         <Link to="/booking" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">My Bookings</Link>
-                        <Link to="/signin" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Sign in</Link>
+                        <Link to="/register" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Sign in</Link>
                     </div>
                 </div>
             </div>

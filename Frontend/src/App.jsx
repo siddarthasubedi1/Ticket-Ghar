@@ -8,6 +8,9 @@ import Flights from './pages/Flights'
 import Travel from './pages/Travel'
 import CableCar from './pages/CableCar'
 import Paragliding from './pages/Paragliding'
+import Register from './pages/Authentication/Register'
+import Login from './pages/Authentication/Login'
+import Contact from './pages/Contact'
 
 const App = () => {
   return (
@@ -26,6 +29,9 @@ const App = () => {
               <Route path='/paragliding' element={<Paragliding />} />
               <Route path="/travel" element={<Travel />} />
               <Route path="/about" element={<About />} />
+              <Route path='/register' element={<Register />} />
+              <Route path='/login' element={<Login />} />
+              <Route path='/contact' element={<Contact />} />
             </Routes>
           </main>
           <Footer />

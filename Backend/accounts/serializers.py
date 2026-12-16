@@ -1,79 +1,3 @@
-# from .models import User
-# from rest_framework import serializers
-
-
-# class UserRegisterSerializer(serializers.ModelSerializer):
-#     password2 = serializers.CharField(
-#         max_length=255, style={"input_type": "password"}, write_only=True
-#     )
-
-#     class Meta:
-#         model = User
-#         fields = [
-#             "email",
-#             "first_name",
-#             "last_name",
-#             "terms_condition",
-#             "gender",
-#             "password",
-#             "password2",
-#         ]
-
-#         extra_kwatgs = {"password": {"write_only": True}}
-
-#         def validate(self, attrs):
-#             password = attrs.get("password")
-#             password2 = attrs.get("password2")
-
-#             if password != password2:
-#                 raise serializers.ValidationError(
-#                     {"password": "password must be same "}
-#                 )
-#             return attrs
-
-#         def create(self, validated_data):
-#             # data = validated_data
-#             # print(data)
-#             validated_data.pop("password2")  # Remove password2 from
-#             return User.objects.create_user(**validated_data)
-
-
-# class UserLoginSerializer(serializers.ModelSerializer):
-#     email = serializers.EmailField(max_length=255)
-
-#     class Meta:
-#         model: User
-#         fields = ["email", "password"]
-
-
-# class UserPasswordChangeSerializer(serializers.Serializer):
-
-#     password = serializers.CharField(
-#         max_length=255, style={"input_type": "password"}, write_only=True
-#     )
-#     password2 = serializers.CharField(
-#         max_length=255, style={"input_type": "password"}, write_only=True
-#     )
-
-#     class Meta:
-#         fields = ["password", "password2"]
-
-#     def validate(self, attrs):
-
-#         password = attrs.get("password")
-#         password2 = attrs.get("password2")
-
-#         # fetch user form database using context
-
-#         user = self.context.get("user")
-#         if password != password2:
-#             raise serializers.ValidationError({"password": "password doesnot match"})
-
-#         user.set_password(password)
-#         user.save()
-#         return attrs
-
-
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
@@ -84,7 +8,6 @@ from .models import User
 class UserRegisterSerializer(serializers.ModelSerializer):
 
     password = serializers.CharField(write_only=True, validators=[validate_password])
-
     password2 = serializers.CharField(write_only=True)
 
     class Meta:
@@ -94,16 +17,20 @@ class UserRegisterSerializer(serializers.ModelSerializer):
             "email",
             "first_name",
             "last_name",
+            "phone",
             "gender",
             "terms_condition",
             "password",
             "password2",
         ]
-
         read_only_fields = ["id"]
+        extra_kwargs = {
+            "phone": {"required": False},
+            "gender": {"required": False},
+            "terms_condition": {"required": True},
+        }
 
     def validate_email(self, value):
-
         value = value.strip().lower()
 
         if User.objects.filter(email__iexact=value).exists():
@@ -112,11 +39,10 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        if attrs.get("password") != attrs.get("password2"):
+            raise serializers.ValidationError({"password2": "Passwords do not match."})
 
-        if attrs["password"] != attrs["password2"]:
-            raise serializers.ValidationError({"password": "Passwords do not match."})
-
-        if not attrs["terms_condition"]:
+        if not attrs.get("terms_condition"):
             raise serializers.ValidationError(
                 {"terms_condition": "You must accept the terms and conditions."}
             )
@@ -124,11 +50,8 @@ class UserRegisterSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-
         validated_data.pop("password2")
-
         password = validated_data.pop("password")
-
         return User.objects.create_user(password=password, **validated_data)
 
 
