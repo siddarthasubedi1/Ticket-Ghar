@@ -8,8 +8,7 @@ import { services } from "../data/services";
 const getProviders = async () => {
   const res = await fetch(`${Api_Url}/providers/public/`);
   if (!res.ok) throw new Error("Could not load operators.");
-  const data = await res.json();
-  return data.results ?? data;
+  return (await res.json()).results;
 };
 export const field = "field";
 
@@ -31,12 +30,12 @@ export default function ServicePage({ kind }) {
 
   return (
     <div className="page">
-      <h1 className="text-3xl font-extrabold">{title}</h1>
+      <h1 className="title">{title}</h1>
       <div className="my-6 grid gap-3 sm:grid-cols-2">
         {route && <input aria-label="From" placeholder="From" value={from} onChange={(e) => update("from", e.target.value)} className={field} />}
         <input aria-label={route ? "To" : "Place"} placeholder={route ? "To" : "Search a place"} value={to} onChange={(e) => update("to", e.target.value)} className={field} />
       </div>
-      {notice && <p role="status" className="mb-4 rounded-lg bg-amber-100 p-3 text-sm">{notice}</p>}
+      {notice && <p role="status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{notice}</p>}
       <div className="space-y-4">
         {results.map((item) => (
           <TicketCard key={item.to + item.time + item.operator} item={item}
@@ -44,8 +43,8 @@ export default function ServicePage({ kind }) {
         ))}
         {!results.length && <p>No matches. Clear a search box to see every option.</p>}
       </div>
-      <h2 className="mt-10 text-xl font-bold">Registered operators</h2>
-      <p className="mt-2 text-slate-600">
+      <h2 className="mt-10 text-xl font-semibold tracking-tight">Registered operators</h2>
+      <p className="muted mt-2">
         {error ? "Operators can't be loaded right now." : operators.map((p) => p.name).join(", ") || "No approved operators to show yet."}
       </p>
     </div>

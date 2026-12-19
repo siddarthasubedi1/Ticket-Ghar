@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models
 from django.db.models import Q
 
@@ -57,6 +58,10 @@ class ServiceProvider(models.Model):
 
     address = models.TextField()
     description = models.TextField(blank=True)
+    tagline = models.CharField(max_length=150, blank=True)
+    website = models.URLField(blank=True)
+    cover_image = models.ImageField(upload_to="providers/covers/", blank=True, null=True)
+    reviews = GenericRelation("catalog.Review")
 
     logo = models.ImageField(
         upload_to="providers/logos/",

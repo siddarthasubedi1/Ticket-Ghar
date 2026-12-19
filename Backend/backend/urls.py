@@ -8,6 +8,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("providers/", include("providers.urls")),
     path("transport/", include("transport.urls")),
+    path("catalog/", include("catalog.urls")),
     path("bookings/", include("bookings.urls")),
     path("activities/", include("activities.urls")),
     path("packages/", include("packages.urls")),

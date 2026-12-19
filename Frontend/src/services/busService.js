@@ -1,7 +1,6 @@
-
 import { Api_Url } from "./apiConfig";
 
-// Gets a new access token using the refresh token. Returns true on success.
+// Gets a new access token with the refresh token. Returns true on success.
 async function refreshAccess() {
     const refresh = sessionStorage.getItem("refreshToken");
     if (!refresh) return false;
@@ -40,10 +39,7 @@ async function request(path, options = {}, retried = false) {
     return data;
 }
 
-export const searchBuses = async (query) => {
-    const data = await request(`/transport/buses/?${query}`);
-    return data.results ?? data;
-};
+export const searchBuses = async (query) => (await request(`/transport/buses/?${query}`)).results;
 
 export const getSeats = (tripId) => request(`/bookings/trips/${tripId}/seats/`);
 

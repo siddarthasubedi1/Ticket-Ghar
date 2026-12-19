@@ -1,4 +1,6 @@
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -35,6 +37,15 @@ class Vehicle(models.Model):
     vehicle_type = models.CharField(max_length=50)
     total_seats = models.PositiveIntegerField()
     is_active = models.BooleanField(default=True)
+    model_name = models.CharField(max_length=100, blank=True, help_text="e.g. Tata Starbus or ATR 72")
+    manufacture_year = models.PositiveSmallIntegerField(
+        blank=True, null=True, validators=[MinValueValidator(1980), MaxValueValidator(2100)]
+    )
+    description = models.TextField(blank=True)
+    facilities = models.ManyToManyField(
+        "catalog.Facility", blank=True, related_name="vehicles", limit_choices_to={"category": "VEHICLE"}
+    )
+    gallery = GenericRelation("catalog.GalleryImage")
 
     def __str__(self):
         return self.number
@@ -73,6 +84,7 @@ class Trip(models.Model):
     status = models.CharField(
         max_length=10, choices=Status.choices, default=Status.SCHEDULED
     )
+    notes = models.TextField(blank=True, help_text="Shown to passengers, e.g. arrive 20 minutes early")
 
     class Meta:
         ordering = ("departure_at",)
@@ -96,3 +108,44 @@ class Trip(models.Model):
 
     def __str__(self):
         return f"{self.route} at {self.departure_at:%Y-%m-%d %H:%M}"
+
+
+class TripStop(models.Model):
+    """A boarding or dropping point on a trip."""
+
+    class StopType(models.TextChoices):
+        BOARDING = "BOARDING", "Boarding point"
+        DROPPING = "DROPPING", "Dropping point"
+
+    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="stops")
+    stop_type = models.CharField(max_length=10, choices=StopType.choices)
+    name = models.CharField(max_length=120)
+    landmark = models.CharField(max_length=200, blank=True)
+    at = models.DateTimeField()
+    sort_order = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ("at", "sort_order")
+
+    def __str__(self):
+        return f"{self.get_stop_type_display()}: {self.name}"
+
+
+class FlightDetail(models.Model):
+    trip = models.OneToOneField(Trip, on_delete=models.CASCADE, related_name="flight")
+    flight_number = models.CharField(max_length=10)
+    origin_airport = models.ForeignKey("catalog.Airport", on_delete=models.PROTECT, related_name="+")
+    destination_airport = models.ForeignKey("catalog.Airport", on_delete=models.PROTECT, related_name="+")
+    aircraft_model = models.CharField(max_length=60, blank=True)
+    terminal = models.CharField(max_length=30, blank=True)
+    checked_baggage_kg = models.PositiveSmallIntegerField(default=15)
+    cabin_baggage_kg = models.PositiveSmallIntegerField(default=5)
+    meal_included = models.BooleanField(default=False)
+    is_refundable = models.BooleanField(default=False)
+
+    def clean(self):
+        if self.origin_airport_id and self.origin_airport_id == self.destination_airport_id:
+            raise ValidationError("Origin and destination airports must differ.")
+
+    def __str__(self):
+        return f"{self.flight_number}: {self.origin_airport.code} to {self.destination_airport.code}"

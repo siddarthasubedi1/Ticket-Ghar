@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "accounts",
     "providers",
     "transport",
+    "catalog",
     "bookings",
     "payments",
     "activities",
