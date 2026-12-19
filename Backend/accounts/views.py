@@ -3,7 +3,9 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
+from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from .serializers import (
     UserRegisterSerializer,
@@ -153,3 +155,18 @@ class UserPasswordChangeView(APIView):
             {"message": "Password changed successfully. Please log in again."},
             status=status.HTTP_200_OK,
         )
+
+
+class AuthTokenRefreshView(TokenRefreshView):
+    throttle_scope = "auth"
+
+
+class UserLogoutView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            RefreshToken(request.data.get("refresh", "")).blacklist()
+        except TokenError:
+            return Response({"detail": "Invalid refresh token."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"message": "Logged out."})

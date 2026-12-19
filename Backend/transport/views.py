@@ -4,12 +4,15 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny
 
+from backend.pagination import StandardPagination
+
 from .models import Trip
 from .serializers import TripSerializer
 
 
 class BusSearchView(ListAPIView):
     permission_classes = [AllowAny]
+    pagination_class = StandardPagination
     serializer_class = TripSerializer
 
     def get_queryset(self):

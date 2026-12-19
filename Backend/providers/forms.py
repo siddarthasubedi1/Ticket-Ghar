@@ -46,6 +46,11 @@ class ServiceProviderCreateForm(forms.ModelForm):
                     "owner_email",
                     "A platform superuser cannot be assigned as a company owner.",
                 )
+            elif existing_user and not existing_user.is_active:
+                self.add_error(
+                    "owner_email",
+                    "This email belongs to an inactive user. Activate the account first.",
+                )
             elif not existing_user and (not first_name or not last_name):
                 raise forms.ValidationError(
                     "First and last name are required when creating "

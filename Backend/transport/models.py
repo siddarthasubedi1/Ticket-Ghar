@@ -90,5 +90,9 @@ class Trip(models.Model):
                     "The vehicle's provider doesn't match the route mode."
                 )
 
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.route} at {self.departure_at:%Y-%m-%d %H:%M}"

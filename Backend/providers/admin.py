@@ -1,7 +1,6 @@
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.utils.crypto import get_random_string
@@ -61,11 +60,6 @@ class ServiceProviderAdmin(admin.ModelAdmin):
             )
             owner.must_change_password = True
             owner.save(update_fields=["must_change_password", "updated_at"])
-        elif not owner.is_active:
-            raise ValidationError(
-                "This email belongs to an inactive user. "
-                "Activate the account before assigning it as an owner."
-            )
 
         ProviderMembership.objects.create(
             user=owner,
@@ -112,7 +106,7 @@ class ServiceProviderAdmin(admin.ModelAdmin):
         )
 
         if sent_count != 1:
-            raise ValidationError(
+            raise RuntimeError(
                 "The owner account was not emailed. Check your email backend "
                 "settings and try again."
             )

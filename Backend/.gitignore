@@ -1,45 +1,15 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
+# Python cache
+**/__pycache__/
 *.py[cod]
 *$py.class
 
-# Virtual environments
-.venv/
+# Databases
+*.sqlite3
+db.sqlite3
+
+# Environment & Dependencies
 venv/
 env/
-ENV/
-
-# Environment variables & secrets
 .env
-.env.*
-
-# Distribution / packaging
-build/
+node_modules/
 dist/
-*.egg-info/
-.eggs/
-wheels/
-
-# Unit test / coverage reports
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
-.nox/
-
-# Type checkers & linters
-.mypy_cache/
-.ruff_cache/
-.pytype/
-
-# Jupyter Notebook
-.ipynb_checkpoints/
-
-# Local databases & logs
-*.sqlite3
-*.log
-
-# IDE / OS files
-.vscode/
-.idea/
-.DS_Store

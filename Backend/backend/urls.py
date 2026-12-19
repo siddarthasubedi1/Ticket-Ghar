@@ -1,7 +1,7 @@
-from django.contrib import admin
-from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -9,10 +9,10 @@ urlpatterns = [
     path("providers/", include("providers.urls")),
     path("transport/", include("transport.urls")),
     path("bookings/", include("bookings.urls")),
-    # path("payments/", include("payments.urls")),
-    # path("activities/", include("activities.urls")),
-    # path("packages/", include("packages.urls")),
-    # path("support/", include("support.urls")),
+    path("activities/", include("activities.urls")),
+    path("packages/", include("packages.urls")),
+    path("support/", include("support.urls")),
+    # path("payments/", include("payments.urls")),  # added with the payment gateway step
 ]
 
 if settings.DEBUG:

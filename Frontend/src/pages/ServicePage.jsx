@@ -8,7 +8,8 @@ import { services } from "../data/services";
 const getProviders = async () => {
   const res = await fetch(`${Api_Url}/providers/public/`);
   if (!res.ok) throw new Error("Could not load operators.");
-  return res.json();
+  const data = await res.json();
+  return data.results ?? data;
 };
 export const field = "field";
 

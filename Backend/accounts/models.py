@@ -1,4 +1,6 @@
 from django.db import models
+
+from .validators import phone_validator
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
@@ -82,7 +84,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     first_name = models.CharField(max_length=150)
     last_name = models.CharField(max_length=150)
 
-    phone = models.CharField(max_length=10, blank=True, default="")
+    phone = models.CharField(
+        max_length=10, blank=True, default="", validators=[phone_validator]
+    )
     gender = models.CharField(
         max_length=10, choices=Gender.choices, default=Gender.OTHER
     )

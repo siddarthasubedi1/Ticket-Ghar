@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
+from accounts.validators import phone_validator
+
 
 def booking_code():
     return "TG-" + uuid.uuid4().hex[:10].upper()
@@ -145,7 +147,7 @@ class Passenger(models.Model):
     gender = models.CharField(
         max_length=1, choices=[("M", "Male"), ("F", "Female"), ("O", "Other")]
     )
-    phone = models.CharField(max_length=10, blank=True)
+    phone = models.CharField(max_length=10, blank=True, validators=[phone_validator])
 
     def __str__(self):
         return self.name
