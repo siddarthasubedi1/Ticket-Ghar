@@ -1,9 +1,5 @@
-import React from 'react'
+import ServicePage from "./ServicePage";
 
-const Travel = () => {
-    return (
-        <div>Travel</div>
-    )
+export default function Travel() {
+  return <ServicePage kind="travel" />;
 }
-
-export default Travel

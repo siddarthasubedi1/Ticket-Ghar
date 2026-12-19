@@ -1,93 +1,64 @@
-
-import { Link } from "react-router-dom";
 import { useState } from "react";
-import { Menu } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+
+const links = [
+    ["/", "Home"], ["/buses", "Buses"], ["/flights", "Flights"], ["/cable-car", "Cable car"],
+    ["/paragliding", "Paragliding"], ["/travel", "Travel"], ["/about", "About"], ["/contact", "Contact"],
+];
 
 const Navbar = () => {
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [open, setOpen] = useState(false);
+    const navigate = useNavigate();
+    useLocation(); // re-render after login or logout
+    const signedIn = !!sessionStorage.getItem("accessToken");
 
-    const closeMenu = () => setIsMenuOpen(false);
+    const signOut = () => {
+        sessionStorage.clear();
+        setOpen(false);
+        navigate("/");
+    };
+    const linkClass = ({ isActive }) =>
+        `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? "bg-orange-50 text-brand" : "text-slate-700 hover:text-brand"}`;
 
     return (
-        <nav className="relative mx-auto flex h-14 w-full items-center justify-between px-4 shadow-sm">
-            {/* Logo */}
-            <Link
-                to="/"
-                onClick={closeMenu}
-                className="group flex shrink-0 items-center gap-1.5"
-            >
-                <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-orange-700 text-xl font-bold text-white shadow-sm transition duration-200 group-hover:bg-orange-800 group-hover:shadow-md">
-                    T
-                </span>
-
-                <span className="text-lg font-semibold text-slate-900 transition-colors duration-200 group-hover:text-orange-700 sm:text-xl md:text-2xl lg:text-3xl">
-                    Ticket Ghar
-                </span>
-            </Link>
-
-            {/* Desktop navigation */}
-            <div className="hidden items-center gap-2 whitespace-nowrap text-base font-medium text-slate-700 shadow-amber-500 md:flex md:gap-4 md:font-semibold lg:gap-10 lg:font-bold">
-                <Link to="/" className="transition-colors duration-200 hover:text-orange-700">Home</Link>
-                <Link to="/buses" className="transition-colors duration-200 hover:text-orange-700">Buses</Link>
-                <Link to="/flights" className="transition-colors duration-200 hover:text-orange-700">Flights</Link>
-                <Link to="/cable-car" className="transition-colors duration-200 hover:text-orange-700">Cable Car</Link>
-                <Link to="/paragliding" className="transition-colors duration-200 hover:text-orange-700">Paragliding</Link>
-                <Link to="/travel" className="transition-colors duration-200 hover:text-orange-700">Travel</Link>
-                <Link to="/about" className="transition-colors duration-200 hover:text-orange-700">About</Link>
-                <Link to="/contact" className="transition-colors duration-200 hover:text-orange-700">Contact</Link>
-            </div>
-
-            {/* Desktop buttons */}
-            <div className="hidden shrink-0 items-center gap-2 md:flex">
-                <Link
-                    to="/booking"
-                    className="whitespace-nowrap rounded-md border border-slate-500 px-3 py-1.5 text-sm font-medium text-slate-800 transition duration-200 hover:border-slate-900 hover:bg-white hover:shadow-md"
-                >
-                    My Bookings
+        <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur">
+            <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+                <Link to="/" onClick={() => setOpen(false)} className="flex items-center gap-2">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-lg font-extrabold text-white">T</span>
+                    <span className="text-xl font-extrabold text-navy">Ticket Ghar</span>
                 </Link>
-                <Link
-                    to="/register"
-                    className="whitespace-nowrap rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition duration-200 hover:bg-slate-700 hover:shadow-lg"
-                >
-                    Sign in
-                </Link>
-            </div>
 
-            {/* Mobile menu button */}
-            <button
-                type="button"
-                onClick={() => setIsMenuOpen((open) => !open)}
-                aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-                aria-expanded={isMenuOpen}
-                aria-controls="mobile-menu"
-                className="flex h-10 w-10 items-center justify-center rounded-md text-slate-800 transition duration-200 hover:bg-slate-200 hover:shadow-sm md:hidden"
-            >
-                <Menu size={28} />
-            </button>
-
-            {/* Mobile dropdown menu */}
-            <div
-                id="mobile-menu"
-                className={`${isMenuOpen ? "block" : "hidden"
-                    } absolute left-0 right-0 top-full z-50 border-t border-slate-200 bg-[#f8f7f3] shadow-lg md:hidden`}
-            >
-                <div className="flex flex-col gap-4 px-4 py-4 text-base font-medium text-slate-700">
-                    <Link to="/" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Home</Link>
-                    <Link to="/buses" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Buses</Link>
-                    <Link to="/flights" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Flights</Link>
-                    <Link to="/cable-car" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Cable Car</Link>
-                    <Link to="/paragliding" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Paragliding</Link>
-                    <Link to="/travel" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Travel</Link>
-                    <Link to="/about" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">About</Link>
-                    <Link to="/contact" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Contact</Link>
-
-                    <div className="flex flex-col gap-3 border-t border-slate-200 pt-4">
-                        <Link to="/booking" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">My Bookings</Link>
-                        <Link to="/register" onClick={closeMenu} className="transition-colors duration-200 hover:text-orange-700">Sign in</Link>
-                    </div>
+                <div className="hidden items-center lg:flex">
+                    {links.map(([to, name]) => <NavLink key={to} to={to} end={to === "/"} className={linkClass}>{name}</NavLink>)}
                 </div>
-            </div>
-        </nav>
+
+                <div className="hidden items-center gap-2 lg:flex">
+                    <Link to="/booking" className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:border-navy">My bookings</Link>
+                    {signedIn
+                        ? <button onClick={signOut} className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white">Sign out</button>
+                        : <Link to="/login" className="rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white">Sign in</Link>}
+                </div>
+
+                <button type="button" onClick={() => setOpen(!open)} aria-label={open ? "Close menu" : "Open menu"}
+                    aria-expanded={open} className="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100 lg:hidden">
+                    {open ? <X /> : <Menu />}
+                </button>
+            </nav>
+
+            {open && (
+                <div className="border-t border-slate-200 bg-white px-4 pb-4 lg:hidden">
+                    <div className="flex flex-col py-2">
+                        {[...links, ["/booking", "My bookings"]].map(([to, name]) => (
+                            <NavLink key={to} to={to} end={to === "/"} onClick={() => setOpen(false)} className={linkClass}>{name}</NavLink>
+                        ))}
+                    </div>
+                    {signedIn
+                        ? <button onClick={signOut} className="btn w-full bg-navy hover:bg-slate-800">Sign out</button>
+                        : <Link to="/login" onClick={() => setOpen(false)} className="btn w-full">Sign in</Link>}
+                </div>
+            )}
+        </header>
     );
 };
 

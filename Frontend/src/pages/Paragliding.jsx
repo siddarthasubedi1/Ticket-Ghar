@@ -1,9 +1,5 @@
+import ServicePage from "./ServicePage";
 
-
-const Paragliding = () => {
-    return (
-        <div>Paragliding</div>
-    )
+export default function Paragliding() {
+  return <ServicePage kind="paragliding" />;
 }
-
-export default Paragliding

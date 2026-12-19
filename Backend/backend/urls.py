@@ -7,6 +7,12 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
     path("providers/", include("providers.urls")),
+    path("transport/", include("transport.urls")),
+    path("bookings/", include("bookings.urls")),
+    # path("payments/", include("payments.urls")),
+    # path("activities/", include("activities.urls")),
+    # path("packages/", include("packages.urls")),
+    # path("support/", include("support.urls")),
 ]
 
 if settings.DEBUG:

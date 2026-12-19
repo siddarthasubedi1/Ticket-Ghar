@@ -1,9 +1,5 @@
-import React from 'react'
+import ServicePage from "./ServicePage";
 
-const CableCar = () => {
-    return (
-        <div>CableCar</div>
-    )
+export default function CableCar() {
+  return <ServicePage kind="cable-car" />;
 }
-
-export default CableCar
