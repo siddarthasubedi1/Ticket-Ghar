@@ -1,65 +1,3 @@
-# from django.contrib import admin
-# from .models import *
-# from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-
-
-# class UserAdmin(BaseUserAdmin):
-
-#     # The fields to be used in displaying the User model.
-#     # These override the definitions on the base UserAdmin
-#     # that reference specific fields on auth.User.
-#     list_display = [
-#         "email",
-#         "first_name",
-#         "last_name",
-#         "terms_condition",
-#         "gender",
-#         "is_admin",
-#     ]
-#     list_filter = ["is_admin"]
-#     fieldsets = [
-#         ("UserCredentials", {"fields": ["email", "password"]}),
-#         (
-#             "Personal info",
-#             {
-#                 "fields": [
-#                     "first_name",
-#                     "last_name",
-#                     "terms_condition",
-#                     "gender",
-#                 ]
-#             },
-#         ),
-#         ("Permissions", {"fields": ["is_admin"]}),
-#     ]
-#     # add_fieldsets is not a standard ModelAdmin attribute. UserAdmin
-#     # overrides get_fieldsets to use this attribute when creating a user.
-#     add_fieldsets = [
-#         (
-#             None,
-#             {
-#                 "classes": ["wide"],
-#                 "fields": [
-#                     "email",
-#                     "first_name",
-#                     "last_name",
-#                     "terms_condition",
-#                     "gender",
-#                     "password1",
-#                     "password2",
-#                 ],
-#             },
-#         ),
-#     ]
-#     search_fields = ["email"]
-#     ordering = ["email", "id"]
-#     filter_horizontal = []
-
-
-# # Now register the new UserAdmin...
-# admin.site.register(User, UserAdmin)
-
-
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.forms import ReadOnlyPasswordHashField
@@ -126,13 +64,14 @@ class UserAdmin(BaseUserAdmin):
         "email",
         "first_name",
         "last_name",
-        "is_active",
+        "status",
         "is_staff",
         "is_superuser",
         "must_change_password",
     )
 
     list_filter = (
+        "status",
         "is_active",
         "is_staff",
         "is_superuser",
@@ -157,7 +96,8 @@ class UserAdmin(BaseUserAdmin):
             "Permissions",
             {
                 "fields": (
-                    "is_active",
+                    "status",
+                    "status_reason",
                     "is_staff",
                     "is_superuser",
                     "groups",
@@ -187,3 +127,45 @@ class UserAdmin(BaseUserAdmin):
     )
 
     filter_horizontal = ("groups", "user_permissions")
+    readonly_fields = ()
+    actions = ("activate_users", "suspend_users", "deactivate_users", "make_ticket_agent")
+
+    @admin.action(description="Activate selected accounts")
+    def activate_users(self, request, queryset):
+        for u in queryset:
+            u.status, u.status_reason, u.is_active = User.Status.ACTIVE, "", True
+            u.save()
+
+    @admin.action(description="Suspend selected accounts")
+    def suspend_users(self, request, queryset):
+        for u in queryset.exclude(pk=request.user.pk):
+            u.status = User.Status.SUSPENDED
+            u.save()
+
+    @admin.action(description="Deactivate selected accounts")
+    def deactivate_users(self, request, queryset):
+        for u in queryset.exclude(pk=request.user.pk):
+            u.status = User.Status.DEACTIVATED
+            u.save()
+
+    @admin.action(description="Make selected users Ticket Agents (staff, limited permissions)")
+    def make_ticket_agent(self, request, queryset):
+        from django.contrib.auth.models import Group
+
+        group, _ = Group.objects.get_or_create(name="Ticket Agent")
+        for u in queryset.filter(is_superuser=False):
+            u.is_staff = True
+            u.save(update_fields=["is_staff", "updated_at"])
+            u.groups.add(group)
+
+
+from .models import PasswordResetToken  # noqa: E402
+
+
+@admin.register(PasswordResetToken)
+class PasswordResetTokenAdmin(admin.ModelAdmin):
+    list_display = ("user", "created_at", "expires_at", "used_at")
+    readonly_fields = ("user", "token_hash", "expires_at", "used_at", "created_at")
+
+    def has_add_permission(self, request):
+        return False

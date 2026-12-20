@@ -30,7 +30,7 @@ def cover_url(obj, request):
 class GalleryImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = GalleryImage
-        fields = ["id", "image", "caption", "alt_text", "is_cover"]
+        fields = ["id", "image", "image_type", "caption", "alt_text", "is_cover"]
 
 
 class FacilitySerializer(serializers.ModelSerializer):

@@ -1,7 +1,13 @@
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericRelation
+from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
+
+from .validators import validate_document
+
+private_storage = FileSystemStorage(location=str(settings.PRIVATE_MEDIA_ROOT))
 
 
 class Amenity(models.Model):
@@ -32,6 +38,7 @@ class ServiceProvider(models.Model):
         FLIGHT = "FLIGHT", "Flight"
         CABLE_CAR = "CABLE_CAR", "Cable Car"
         PARAGLIDING = "PARAGLIDING", "Paragliding"
+        ADVENTURE = "ADVENTURE", "Adventure & Activities"
         TRAVEL_AGENCY = "TRAVEL_AGENCY", "Travel Agency"
         OTHER = "OTHER", "Other"
 
@@ -86,6 +93,14 @@ class ServiceProvider(models.Model):
         choices=Status.choices,
         default=Status.PENDING,
     )
+    operating_locations = models.TextField(blank=True, help_text="Cities / regions where the company operates, one per line")
+    is_verified = models.BooleanField(default=False, help_text="Documents checked by the platform team")
+    verified_at = models.DateTimeField(blank=True, null=True)
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="verified_providers"
+    )
+    approved_at = models.DateTimeField(blank=True, null=True)
+    status_note = models.CharField(max_length=255, blank=True, help_text="Reason for rejection or suspension")
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -124,6 +139,7 @@ class ProviderMembership(models.Model):
         default=Role.STAFF,
     )
 
+    designation = models.CharField(max_length=100, blank=True, help_text="e.g. Managing Director")
     is_active = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
 
@@ -142,3 +158,69 @@ class ProviderMembership(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.provider.name} ({self.role})"
+
+
+class ProviderDocument(models.Model):
+    """Verification / identity documents. Stored outside MEDIA_ROOT; served only to authorised staff."""
+
+    class DocType(models.TextChoices):
+        REGISTRATION = "REGISTRATION", "Company registration certificate"
+        PAN_VAT = "PAN_VAT", "PAN / VAT certificate"
+        LICENSE = "LICENSE", "Operating licence / permit"
+        OWNER_ID = "OWNER_ID", "Owner identity document"
+        AUTHORIZATION = "AUTHORIZATION", "Authorization letter"
+        OTHER = "OTHER", "Other"
+
+    provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name="documents")
+    doc_type = models.CharField(max_length=20, choices=DocType.choices)
+    file = models.FileField(upload_to="provider_docs/%Y/%m/", storage=private_storage, validators=[validate_document])
+    note = models.CharField(max_length=200, blank=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.provider} - {self.get_doc_type_display()}"
+
+
+class ProviderInvitation(models.Model):
+    """Expiring single-use invitation that lets a new owner set their own password."""
+
+    provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name="invitations")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="provider_invitations")
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(blank=True, null=True)
+    revoked_at = models.DateTimeField(blank=True, null=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    @property
+    def is_usable(self):
+        return not self.used_at and not self.revoked_at and self.expires_at > timezone.now()
+
+    @property
+    def state(self):
+        if self.used_at:
+            return "used"
+        if self.revoked_at:
+            return "revoked"
+        return "active" if self.expires_at > timezone.now() else "expired"
+
+
+class OnboardingEvent(models.Model):
+    """Audit trail of onboarding and status changes."""
+
+    provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    event = models.CharField(max_length=60)
+    detail = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)

@@ -13,7 +13,9 @@ urlpatterns = [
     path("activities/", include("activities.urls")),
     path("packages/", include("packages.urls")),
     path("support/", include("support.urls")),
-    # path("payments/", include("payments.urls")),  # added with the payment gateway step
+    path("payments/", include("payments.urls")),
+    path("company/", include("dashboard.urls")),
+    path("files/", include("providers.file_urls")),
 ]
 
 if settings.DEBUG:

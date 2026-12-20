@@ -1,5 +1,2 @@
-import ServicePage from "./ServicePage";
-
-export default function Travel() {
-  return <ServicePage kind="travel" />;
-}
+import { PackageListing } from "./Listing";
+export default PackageListing;

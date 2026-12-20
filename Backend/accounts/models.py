@@ -93,6 +93,14 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     terms_condition = models.BooleanField(default=False)
 
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        SUSPENDED = "SUSPENDED", "Suspended"
+        DEACTIVATED = "DEACTIVATED", "Deactivated"
+
+    # status is the source of truth; is_active is kept in sync for Django/JWT.
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    status_reason = models.CharField(max_length=255, blank=True, default="")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
@@ -111,5 +119,28 @@ class User(AbstractBaseUser, PermissionsMixin):
         "last_name",
     ]
 
+    def save(self, *args, **kwargs):
+        if self.status == self.Status.ACTIVE and not self.is_active:
+            self.status = self.Status.DEACTIVATED
+        elif self.status != self.Status.ACTIVE:
+            self.is_active = False
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = set(update_fields) | {"status", "is_active"}
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.email
+
+
+class PasswordResetToken(models.Model):
+    """Single-use, expiring password reset token. Only a SHA-256 hash is stored."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_reset_tokens")
+    token_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)

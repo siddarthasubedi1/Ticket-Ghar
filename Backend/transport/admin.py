@@ -1,34 +1,29 @@
-from math import ceil
-
 from django.contrib import admin, messages
 
 from bookings.services import ensure_trip_seats
 from catalog.admin import GalleryInline
 
+from .layout import generate_seats_for
 from .models import FlightDetail, Route, Seat, Trip, TripStop, Vehicle
 
 
 @admin.register(Vehicle)
 class VehicleAdmin(admin.ModelAdmin):
-    list_display = ("number", "provider", "vehicle_type", "model_name", "total_seats", "is_active")
+    list_display = ("number", "provider", "vehicle_type", "model_name", "total_seats", "status", "seat_columns", "aisle_after")
     filter_horizontal = ("facilities",)
+    list_filter = ("status", "provider")
+    search_fields = ("number", "model_name")
     inlines = [GalleryInline]
     actions = ["generate_seats"]
 
-    @admin.action(description="Generate seats (2 + 2 layout) from total seats")
+    @admin.action(description="Generate seats from total seats and the vehicle's seat layout")
     def generate_seats(self, request, queryset):
         for vehicle in queryset:
-            rows = ceil(vehicle.total_seats / 4)
-            if vehicle.seats.exists() or rows > 26:
+            created = generate_seats_for(vehicle)
+            if not created:
                 self.message_user(request, f"{vehicle}: skipped (already has seats or too large).", messages.WARNING)
-                continue
-            seats = [
-                Seat(vehicle=vehicle, seat_number=f"{chr(64 + r)}{c}", row=r, column=c)
-                for r in range(1, rows + 1)
-                for c in range(1, 5)
-            ][: vehicle.total_seats]
-            Seat.objects.bulk_create(seats)
-            self.message_user(request, f"{vehicle}: {len(seats)} seats created.")
+            else:
+                self.message_user(request, f"{vehicle}: {created} seats created.")
 
 
 class TripStopInline(admin.TabularInline):

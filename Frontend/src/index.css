@@ -1,41 +1,60 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
+/* TicketGhar design tokens.
+   Orange (#F97316) is used for fills with NAVY text (about 6:1 contrast). On white backgrounds, orange text uses
+   brand-dark (#C2410C) so small text stays readable (WCAG AA). */
 @theme {
-  --font-sans: "Plus Jakarta Sans", Inter, Arial, sans-serif;
-  --color-navy: #13213c;
-  --color-brand: #c2410c;
+  --font-sans: "Plus Jakarta Sans", Inter, system-ui, Arial, sans-serif;
+  --color-navy: #14233d;
+  --color-brand: #f97316;
+  --color-brand-dark: #c2410c;
+  --color-soft: #f8fafc;
+  --color-success: #16a36a;
+  --color-danger: #e5484d;
 }
 
 :root {
-  color: #13213c;
-  background: #f9f6f1;
+  color: #14233d;
+  background: #f8fafc;
   scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  font-family: var(--font-sans);
 }
 
 button {
   cursor: pointer;
 }
 
-@layer components {
-  .page {
-    @apply mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-12;
-  }
+:focus-visible {
+  outline: 3px solid #fdba74;
+  outline-offset: 2px;
+}
 
-  .card {
-    @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200;
-  }
-
-  .field {
-    @apply h-12 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal text-navy outline-none transition focus:border-brand focus:ring-2 focus:ring-orange-200;
-  }
-
-  .btn {
-    @apply inline-flex h-12 items-center justify-center rounded-xl bg-brand px-6 font-semibold text-white transition hover:bg-orange-800 focus-visible:ring-2 focus-visible:ring-orange-300 disabled:cursor-not-allowed disabled:opacity-50;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
+
+@layer components {
+  .page { @apply mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12; }
+  .card { @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200; }
+  .field { @apply h-12 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal text-navy outline-none transition focus:border-navy focus:ring-2 focus:ring-orange-200; }
+  .btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-bold text-navy transition hover:bg-orange-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-outline { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 font-semibold text-navy transition hover:border-navy disabled:opacity-50; }
+  .btn-navy { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-navy px-6 font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50; }
+  .btn-sm { @apply h-9 rounded-lg px-3 text-sm; }
+  .label { @apply block text-sm font-semibold text-slate-700; }
+  .hover-zoom img { @apply transition duration-500 group-hover:scale-105; }
+}
+
+.skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }

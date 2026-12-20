@@ -55,11 +55,21 @@ class Booking(models.Model):
         max_length=10, choices=Status.choices, default=Status.PENDING
     )
     expires_at = models.DateTimeField(blank=True, null=True)
+    confirmed_at = models.DateTimeField(blank=True, null=True)
+    cancelled_at = models.DateTimeField(blank=True, null=True)
+    cancel_reason = models.CharField(max_length=255, blank=True)
+    # Contact for ticket delivery; defaults to the account email/phone.
+    contact_email = models.EmailField(blank=True)
+    contact_phone = models.CharField(max_length=10, blank=True, validators=[phone_validator])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=["status", "expires_at"]),
+            models.Index(fields=["user", "status"]),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=(
@@ -86,6 +96,25 @@ class Booking(models.Model):
             ),
         ]
 
+    # ---- helpers -------------------------------------------------------------
+    @property
+    def target(self):
+        return self.trip or self.time_slot or self.departure
+
+    @property
+    def provider(self):
+        if self.trip_id:
+            return self.trip.vehicle.provider
+        if self.time_slot_id:
+            return self.time_slot.activity.provider
+        return self.departure.package.provider
+
+    @property
+    def kind(self):
+        if self.trip_id:
+            return "TRIP"
+        return "ACTIVITY" if self.time_slot_id else "PACKAGE"
+
     def __str__(self):
         return self.code
 
@@ -95,6 +124,7 @@ class TripSeat(models.Model):
         AVAILABLE = "AVAILABLE", "Available"
         HELD = "HELD", "Held"
         BOOKED = "BOOKED", "Booked"
+        BLOCKED = "BLOCKED", "Blocked by operator"
 
     trip = models.ForeignKey(
         "transport.Trip", on_delete=models.CASCADE, related_name="trip_seats"
@@ -142,6 +172,7 @@ class Passenger(models.Model):
         null=True,
         related_name="passengers",
     )
+    weight_kg = models.PositiveSmallIntegerField(blank=True, null=True)
     name = models.CharField(max_length=150)
     age = models.PositiveSmallIntegerField()
     gender = models.CharField(

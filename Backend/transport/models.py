@@ -37,6 +37,18 @@ class Vehicle(models.Model):
     vehicle_type = models.CharField(max_length=50)
     total_seats = models.PositiveIntegerField()
     is_active = models.BooleanField(default=True)
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        INACTIVE = "INACTIVE", "Inactive"
+        MAINTENANCE = "MAINTENANCE", "Under maintenance"
+
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.ACTIVE)
+    # Seat layout used when generating seats: columns per row and where the aisle sits.
+    seat_columns = models.PositiveSmallIntegerField(default=4, validators=[MinValueValidator(1), MaxValueValidator(10)])
+    aisle_after = models.PositiveSmallIntegerField(
+        default=2, help_text="Aisle goes after this column (0 = no aisle)", validators=[MaxValueValidator(9)]
+    )
     model_name = models.CharField(max_length=100, blank=True, help_text="e.g. Tata Starbus or ATR 72")
     manufacture_year = models.PositiveSmallIntegerField(
         blank=True, null=True, validators=[MinValueValidator(1980), MaxValueValidator(2100)]
@@ -46,6 +58,11 @@ class Vehicle(models.Model):
         "catalog.Facility", blank=True, related_name="vehicles", limit_choices_to={"category": "VEHICLE"}
     )
     gallery = GenericRelation("catalog.GalleryImage")
+
+    def save(self, *args, **kwargs):
+        # status is the source of truth; is_active stays in sync for existing filters.
+        self.is_active = self.status == self.Status.ACTIVE
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.number

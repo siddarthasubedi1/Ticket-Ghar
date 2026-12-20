@@ -34,7 +34,14 @@ class GalleryImage(models.Model):
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
     object_id = models.PositiveBigIntegerField()
     content_object = GenericForeignKey("content_type", "object_id")
+    class ImageType(models.TextChoices):
+        GENERAL = "GENERAL", "General"
+        INTERIOR = "INTERIOR", "Interior"
+        EXTERIOR = "EXTERIOR", "Exterior"
+        SEAT_LAYOUT = "SEAT_LAYOUT", "Seat layout"
+
     image = models.ImageField(upload_to="gallery/")
+    image_type = models.CharField(max_length=12, choices=ImageType.choices, default=ImageType.GENERAL)
     caption = models.CharField(max_length=200, blank=True)
     alt_text = models.CharField(max_length=200, blank=True)
     is_cover = models.BooleanField(default=False)

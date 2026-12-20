@@ -1,61 +1,21 @@
+import { api, tokens } from "./api";
 
-import { Api_Url } from "./apiConfig"
-
-// Send data to the Django API
-const sendAuthRequest = async (endpoint, formData) => {
-    let response;
-
-    try {
-        response = await fetch(
-            `${Api_Url}/accounts/${endpoint}/`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(formData),
-            }
-        );
-    } catch {
-        throw new Error(
-            "Cannot connect to Django. Make sure the backend server is running."
-        );
-    }
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-        const errors = data.errors || data;
-
-        const message = Object.entries(errors)
-            .map(([field, value]) => {
-                const details = Array.isArray(value)
-                    ? value.join(" ")
-                    : typeof value === "string"
-                        ? value
-                        : JSON.stringify(value);
-
-                return field === "non_field_errors"
-                    ? details
-                    : `${field}: ${details}`;
-            })
-            .join(" ");
-
-        throw new Error(
-            message || "Request failed. Please try again."
-        );
-    }
-
+// Kept for older imports: registration/login now also store the tokens.
+const registerUser = async (form) => {
+    const data = await api.post("/accounts/register/", form);
+    tokens.set(data.tokens);
+    window.dispatchEvent(new Event("auth-changed"));
     return data;
 };
 
-// Existing registration function
-const registerUser = (formData) =>
-    sendAuthRequest("register", formData);
-
-// New login function
-export const loginUser = (formData) =>
-    sendAuthRequest("login", formData);
+export const loginUser = (form) => api.post("/accounts/login/", form);
+export const logoutUser = () => (tokens.refresh ? api.post("/accounts/logout/", { refresh: tokens.refresh }, { auth: true }) : Promise.resolve());
+export const fetchProfile = () => api.get("/accounts/profile/", { auth: true });
+export const updateProfile = (body) => api.patch("/accounts/profile/", body, { auth: true });
+export const changePassword = (body) => api.post("/accounts/change-password/", body, { auth: true });
+export const requestPasswordReset = (email) => api.post("/accounts/password-reset/", { email });
+export const confirmPasswordReset = (body) => api.post("/accounts/password-reset/confirm/", body);
+export const validateInvite = (token) => api.post("/providers/invitations/validate/", { token });
+export const acceptInvite = (body) => api.post("/providers/invitations/accept/", body);
 
 export default registerUser;
-
