@@ -41,7 +41,9 @@ def get_tokens_for_user(user):
 
 
 def user_payload(user):
-    memberships = user.provider_memberships.filter(is_active=True).select_related("provider")
+    memberships = user.provider_memberships.filter(is_active=True).select_related(
+        "provider"
+    )
     return {
         "id": user.id,
         "email": user.email,
@@ -53,7 +55,6 @@ def user_payload(user):
         "is_staff": user.is_staff,
         "is_superuser": user.is_superuser,
         "must_change_password": user.must_change_password,
-        "permissions": sorted(user.get_all_permissions()) if user.is_staff and not user.is_superuser else [],
         "companies": [
             {
                 "id": m.provider.id,
@@ -77,7 +78,11 @@ class UserRegistrationView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(
-            {"message": "Registration successful.", "user": user_payload(user), "tokens": get_tokens_for_user(user)},
+            {
+                "message": "Registration successful.",
+                "user": user_payload(user),
+                "tokens": get_tokens_for_user(user),
+            },
             status=status.HTTP_201_CREATED,
         )
 
@@ -87,12 +92,18 @@ class UserLoginView(APIView):
     throttle_scope = "login"
 
     def post(self, request):
-        serializer = UserLoginSerializer(data=request.data, context={"request": request})
+        serializer = UserLoginSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         audit.info("login user=%s role=%s", user.pk, get_role(user))
         return Response(
-            {"message": "Login successful.", "user": user_payload(user), "tokens": get_tokens_for_user(user)}
+            {
+                "message": "Login successful.",
+                "user": user_payload(user),
+                "tokens": get_tokens_for_user(user),
+            }
         )
 
 
@@ -103,7 +114,9 @@ class UserProfileView(APIView):
         return Response(user_payload(request.user))
 
     def patch(self, request):
-        serializer = ProfileUpdateSerializer(request.user, data=request.data, partial=True)
+        serializer = ProfileUpdateSerializer(
+            request.user, data=request.data, partial=True
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(user_payload(request.user))
@@ -114,7 +127,9 @@ class UserPasswordChangeView(APIView):
     throttle_scope = "password_change"
 
     def post(self, request):
-        serializer = UserPasswordChangeSerializer(data=request.data, context={"request": request})
+        serializer = UserPasswordChangeSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         user = request.user
         user.set_password(serializer.validated_data["password"])
@@ -122,7 +137,12 @@ class UserPasswordChangeView(APIView):
         user.save(update_fields=["password", "must_change_password", "updated_at"])
         audit.info("password_changed user=%s", user.pk)
         # Older tokens are revoked (CHECK_REVOKE_TOKEN), so the client must log in again.
-        return Response({"message": "Password changed successfully. Please log in again.", "relogin_required": True})
+        return Response(
+            {
+                "message": "Password changed successfully. Please log in again.",
+                "relogin_required": True,
+            }
+        )
 
 
 class AuthTokenRefreshView(TokenRefreshView):
@@ -136,7 +156,10 @@ class UserLogoutView(APIView):
         try:
             RefreshToken(request.data.get("refresh", "")).blacklist()
         except TokenError:
-            return Response({"detail": "Invalid refresh token.", "code": "invalid_token"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": "Invalid refresh token.", "code": "invalid_token"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response({"message": "Logged out."})
 
 
@@ -157,11 +180,14 @@ class PasswordResetRequestView(APIView):
         user = User.objects.filter(email__iexact=email, is_active=True).first()
         if user:
             raw = secrets.token_urlsafe(32)
-            PasswordResetToken.objects.filter(user=user, used_at__isnull=True).update(used_at=timezone.now())
+            PasswordResetToken.objects.filter(user=user, used_at__isnull=True).update(
+                used_at=timezone.now()
+            )
             PasswordResetToken.objects.create(
                 user=user,
                 token_hash=_hash(raw),
-                expires_at=timezone.now() + timedelta(minutes=settings.PASSWORD_RESET_TTL_MINUTES),
+                expires_at=timezone.now()
+                + timedelta(minutes=settings.PASSWORD_RESET_TTL_MINUTES),
             )
             link = f"{settings.FRONTEND_BASE_URL}/reset-password?token={raw}"
             try:
@@ -175,7 +201,9 @@ class PasswordResetRequestView(APIView):
                 )
             except Exception:  # never reveal delivery problems to the caller
                 audit.exception("password_reset_email_failed user=%s", user.pk)
-        return Response({"message": "If that email is registered, a reset link has been sent."})
+        return Response(
+            {"message": "If that email is registered, a reset link has been sent."}
+        )
 
 
 class PasswordResetConfirmView(APIView):
@@ -192,8 +220,16 @@ class PasswordResetConfirmView(APIView):
             .filter(token_hash=_hash(serializer.validated_data["token"]))
             .first()
         )
-        if not record or record.used_at or record.expires_at < timezone.now() or not record.user.is_active:
-            raise ValidationError({"token": "This reset link is invalid or has expired."}, code="invalid_token")
+        if (
+            not record
+            or record.used_at
+            or record.expires_at < timezone.now()
+            or not record.user.is_active
+        ):
+            raise ValidationError(
+                {"token": "This reset link is invalid or has expired."},
+                code="invalid_token",
+            )
         try:
             validate_password(serializer.validated_data["password"], user=record.user)
         except DjangoValidationError as exc:

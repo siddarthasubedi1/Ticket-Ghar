@@ -128,7 +128,7 @@ class UserAdmin(BaseUserAdmin):
 
     filter_horizontal = ("groups", "user_permissions")
     readonly_fields = ()
-    actions = ("activate_users", "suspend_users", "deactivate_users", "make_ticket_agent")
+    actions = ("activate_users", "suspend_users", "deactivate_users")
 
     @admin.action(description="Activate selected accounts")
     def activate_users(self, request, queryset):
@@ -147,16 +147,6 @@ class UserAdmin(BaseUserAdmin):
         for u in queryset.exclude(pk=request.user.pk):
             u.status = User.Status.DEACTIVATED
             u.save()
-
-    @admin.action(description="Make selected users Ticket Agents (staff, limited permissions)")
-    def make_ticket_agent(self, request, queryset):
-        from django.contrib.auth.models import Group
-
-        group, _ = Group.objects.get_or_create(name="Ticket Agent")
-        for u in queryset.filter(is_superuser=False):
-            u.is_staff = True
-            u.save(update_fields=["is_staff", "updated_at"])
-            u.groups.add(group)
 
 
 from .models import PasswordResetToken  # noqa: E402

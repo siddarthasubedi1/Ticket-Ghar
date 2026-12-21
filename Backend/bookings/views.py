@@ -10,7 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import IsPlatformStaff
+from accounts.permissions import IsPlatformAdmin
 from activities.models import TimeSlot
 from packages.models import Departure
 from transport.models import Trip
@@ -20,7 +20,12 @@ from datetime import timedelta
 from django.core import signing
 
 from .models import Booking, Passenger, TripSeat
-from .serializers import BookingSerializer, CapacityHoldSerializer, HoldSerializer, TripSeatSerializer
+from .serializers import (
+    BookingSerializer,
+    CapacityHoldSerializer,
+    HoldSerializer,
+    TripSeatSerializer,
+)
 from .services import (
     cancel_booking,
     ensure_trip_seats,
@@ -49,15 +54,23 @@ def my_bookings(user):
     return (
         Booking.objects.filter(user=user)
         .select_related(
-            "trip__route", "trip__vehicle__provider", "time_slot__activity__provider", "departure__package__provider"
+            "trip__route",
+            "trip__vehicle__provider",
+            "time_slot__activity__provider",
+            "departure__package__provider",
         )
         .prefetch_related("passengers__trip_seat__seat", "payments__refunds")
     )
 
 
 def check_unpaid_limit(user):
-    if Booking.objects.filter(user=user, status=Booking.Status.PENDING).count() >= MAX_UNPAID_BOOKINGS:
-        raise ValidationError(f"You already have {MAX_UNPAID_BOOKINGS} unpaid bookings. Pay or cancel one first.")
+    if (
+        Booking.objects.filter(user=user, status=Booking.Status.PENDING).count()
+        >= MAX_UNPAID_BOOKINGS
+    ):
+        raise ValidationError(
+            f"You already have {MAX_UNPAID_BOOKINGS} unpaid bookings. Pay or cancel one first."
+        )
 
 
 class TripSeatListView(APIView):
@@ -68,7 +81,9 @@ class TripSeatListView(APIView):
         # Seats are created lazily so trips made before seats existed still work.
         if trip.trip_seats.count() < trip.vehicle.seats.count():
             ensure_trip_seats(trip)
-        seats = trip.trip_seats.select_related("seat__vehicle").order_by("seat__row", "seat__column")
+        seats = trip.trip_seats.select_related("seat__vehicle").order_by(
+            "seat__row", "seat__column"
+        )
         return Response(TripSeatSerializer(seats, many=True).data)
 
 
@@ -90,12 +105,18 @@ class HoldSeatsView(APIView):
         release_expired_holds()
 
         # A new hold replaces this user's earlier unpaid hold on the same trip.
-        for old in Booking.objects.select_for_update().filter(user=request.user, trip=trip, status=Booking.Status.PENDING):
+        for old in Booking.objects.select_for_update().filter(
+            user=request.user, trip=trip, status=Booking.Status.PENDING
+        ):
             cancel_booking(old, by=request.user, reason="Replaced by a new hold")
         check_unpaid_limit(request.user)
 
         # Lock these rows so two people can't take the same seat.
-        seats = list(TripSeat.objects.select_for_update().filter(trip=trip, id__in=ids).order_by("id"))
+        seats = list(
+            TripSeat.objects.select_for_update()
+            .filter(trip=trip, id__in=ids)
+            .order_by("id")
+        )
         if len(seats) != len(ids):
             raise ValidationError("A selected seat doesn't belong to this trip.")
         if any(s.status != TripSeat.Status.AVAILABLE for s in seats):
@@ -103,13 +124,28 @@ class HoldSeatsView(APIView):
 
         expires_at = timezone.now() + timedelta(minutes=HOLD_MINUTES)
         booking = Booking.objects.create(
-            user=request.user, trip=trip, quantity=len(ids), total_amount=trip.fare * len(ids), expires_at=expires_at,
+            user=request.user,
+            trip=trip,
+            quantity=len(ids),
+            total_amount=trip.fare * len(ids),
+            expires_at=expires_at,
             contact_email=data.get("contact_email") or request.user.email,
             contact_phone=data.get("contact_phone") or request.user.phone,
         )
-        TripSeat.objects.filter(id__in=ids).update(status="HELD", booking=booking, held_until=expires_at)
-        Passenger.objects.bulk_create([Passenger(booking=booking, **p) for p in passengers])
-        return Response({"code": booking.code, "total_amount": booking.total_amount, "expires_at": expires_at}, status=201)
+        TripSeat.objects.filter(id__in=ids).update(
+            status="HELD", booking=booking, held_until=expires_at
+        )
+        Passenger.objects.bulk_create(
+            [Passenger(booking=booking, **p) for p in passengers]
+        )
+        return Response(
+            {
+                "code": booking.code,
+                "total_amount": booking.total_amount,
+                "expires_at": expires_at,
+            },
+            status=201,
+        )
 
 
 class HoldCapacityView(APIView):
@@ -126,29 +162,57 @@ class HoldCapacityView(APIView):
         if data.get("time_slot_id"):
             slot = get_object_or_404(
                 TimeSlot.objects.select_related("activity__provider"),
-                pk=data["time_slot_id"], starts_at__gt=now, activity__is_active=True, activity__provider__status="APPROVED",
+                pk=data["time_slot_id"],
+                starts_at__gt=now,
+                activity__is_active=True,
+                activity__provider__status="APPROVED",
             )
         else:
             departure = get_object_or_404(
                 Departure.objects.select_related("package__provider"),
-                pk=data["departure_id"], start_date__gt=now.date(), package__is_active=True, package__provider__status="APPROVED",
+                pk=data["departure_id"],
+                start_date__gt=now.date(),
+                package__is_active=True,
+                package__provider__status="APPROVED",
             )
         passengers = data["passengers"]
-        if slot and slot.activity.min_age and any(p["age"] < slot.activity.min_age for p in passengers):
+        if (
+            slot
+            and slot.activity.min_age
+            and any(p["age"] < slot.activity.min_age for p in passengers)
+        ):
             raise ValidationError(f"Minimum age is {slot.activity.min_age}.")
-        if slot and slot.activity.max_weight_kg and any(p.get("weight_kg", 0) > slot.activity.max_weight_kg for p in passengers):
-            raise ValidationError(f"Maximum weight is {slot.activity.max_weight_kg} kg.")
+        if (
+            slot
+            and slot.activity.max_weight_kg
+            and any(
+                p.get("weight_kg", 0) > slot.activity.max_weight_kg for p in passengers
+            )
+        ):
+            raise ValidationError(
+                f"Maximum weight is {slot.activity.max_weight_kg} kg."
+            )
         with transaction.atomic():
             check_unpaid_limit(request.user)
             try:
                 booking = hold_capacity(
-                    request.user, time_slot=slot, departure=departure, quantity=len(passengers), passengers=passengers,
-                    contact_email=data.get("contact_email", ""), contact_phone=data.get("contact_phone", ""),
+                    request.user,
+                    time_slot=slot,
+                    departure=departure,
+                    quantity=len(passengers),
+                    passengers=passengers,
+                    contact_email=data.get("contact_email", ""),
+                    contact_phone=data.get("contact_phone", ""),
                 )
             except ValueError as exc:
                 raise ValidationError(str(exc))
         return Response(
-            {"code": booking.code, "total_amount": booking.total_amount, "expires_at": booking.expires_at}, status=201
+            {
+                "code": booking.code,
+                "total_amount": booking.total_amount,
+                "expires_at": booking.expires_at,
+            },
+            status=201,
         )
 
 
@@ -172,13 +236,21 @@ class CancelBookingView(APIView):
     def post(self, request, code):
         booking = get_object_or_404(Booking, code=code, user=request.user)
         try:
-            refund = cancel_booking(booking, by=request.user, reason=request.data.get("reason") or "Cancelled by customer")
+            refund = cancel_booking(
+                booking,
+                by=request.user,
+                reason=request.data.get("reason") or "Cancelled by customer",
+            )
         except ValueError as exc:
             raise ValidationError(str(exc))
         booking.refresh_from_db()
         body = {"code": booking.code, "status": booking.status, "refund": None}
         if refund:
-            body["refund"] = {"amount": refund.amount, "percent": refund.percent, "status": refund.status}
+            body["refund"] = {
+                "amount": refund.amount,
+                "percent": refund.percent,
+                "status": refund.status,
+            }
         return Response(body)
 
 
@@ -188,17 +260,27 @@ class TicketView(APIView):
     def get(self, request, code):
         booking = get_object_or_404(my_bookings(request.user), code=code)
         if booking.status != Booking.Status.CONFIRMED:
-            raise ValidationError("A ticket is available once the booking is confirmed and paid.")
+            raise ValidationError(
+                "A ticket is available once the booking is confirmed and paid."
+            )
         data = BookingSerializer(booking).data
         token = make_ticket_token(booking)
-        return Response({**data, "ticket_token": token, "qr_url": f"/bookings/{booking.code}/ticket/qr/"})
+        return Response(
+            {
+                **data,
+                "ticket_token": token,
+                "qr_url": f"/bookings/{booking.code}/ticket/qr/",
+            }
+        )
 
 
 class TicketQRView(APIView):
     def get(self, request, code):
         import qrcode
 
-        booking = get_object_or_404(Booking, code=code, user=request.user, status=Booking.Status.CONFIRMED)
+        booking = get_object_or_404(
+            Booking, code=code, user=request.user, status=Booking.Status.CONFIRMED
+        )
         image = qrcode.make(make_ticket_token(booking), box_size=8, border=2)
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")
@@ -206,9 +288,9 @@ class TicketQRView(APIView):
 
 
 class VerifyTicketView(APIView):
-    """Staff scan: verifies a QR token and reports the booking."""
+    """Admin scan: verifies a QR token and reports the booking."""
 
-    permission_classes = [IsPlatformStaff]
+    permission_classes = [IsPlatformAdmin]
 
     def post(self, request):
         try:
@@ -216,6 +298,11 @@ class VerifyTicketView(APIView):
         except (signing.BadSignature, Booking.DoesNotExist):
             return Response({"valid": False, "detail": "Invalid ticket."}, status=400)
         return Response(
-            {"valid": booking.status == Booking.Status.CONFIRMED, "code": booking.code, "status": booking.status,
-             "passengers": [p.name for p in booking.passengers.all()], "quantity": booking.quantity}
+            {
+                "valid": booking.status == Booking.Status.CONFIRMED,
+                "code": booking.code,
+                "status": booking.status,
+                "passengers": [p.name for p in booking.passengers.all()],
+                "quantity": booking.quantity,
+            }
         )
