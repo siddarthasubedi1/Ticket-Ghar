@@ -10,7 +10,7 @@ export const homeFor = (user) => {
     if (!user) return "/login";
     if (user.must_change_password) return "/change-password";
     if (user.role === "COMPANY") return "/company";
-    if (user.role === "ADMIN" || user.role === "AGENT") return "/staff";
+    if (user.role === "ADMIN") return "/staff";
     return "/";
 };
 

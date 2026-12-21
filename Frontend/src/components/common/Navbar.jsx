@@ -24,7 +24,7 @@ function AccountMenu({ user, onSignOut }) {
                 <div role="menu" className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-slate-200" onClick={() => setOpen(false)}>
                     <p className="truncate border-b border-slate-100 px-4 py-2 text-xs text-slate-500">{user.email}</p>
                     {user.role === "COMPANY" && <Link role="menuitem" to="/company" className={item}><LayoutDashboard className="h-4 w-4" />Company dashboard</Link>}
-                    {(user.role === "ADMIN" || user.role === "AGENT") && <Link role="menuitem" to="/staff" className={item}><LayoutDashboard className="h-4 w-4" />Staff area</Link>}
+                    {user.role === "ADMIN" && <Link role="menuitem" to="/staff" className={item}><LayoutDashboard className="h-4 w-4" />Admin area</Link>}
                     <Link role="menuitem" to="/booking" className={item}><Ticket className="h-4 w-4" />My bookings</Link>
                     <Link role="menuitem" to="/profile" className={item}><UserRound className="h-4 w-4" />Profile</Link>
                     <button role="menuitem" type="button" onClick={onSignOut} className={`${item} text-red-700`}><LogOut className="h-4 w-4" />Sign out</button>
@@ -59,7 +59,7 @@ export default function Navbar() {
             {open && (
                 <div className="border-t border-slate-200 bg-white px-4 pb-4 lg:hidden">
                     <div className="flex flex-col py-2">
-                        {[...links, ...(user ? [["/booking", "My bookings"], ...(user.role === "COMPANY" ? [["/company", "Company dashboard"]] : []), ...(user.role === "ADMIN" || user.role === "AGENT" ? [["/staff", "Staff area"]] : [])] : [])].map(([to, name]) => (
+                        {[...links, ...(user ? [["/booking", "My bookings"], ...(user.role === "COMPANY" ? [["/company", "Company dashboard"]] : []), ...(user.role === "ADMIN" ? [["/staff", "Admin area"]] : [])] : [])].map(([to, name]) => (
                             <NavLink key={to} to={to} end={to === "/"} onClick={() => setOpen(false)} className={linkClass}>{name}</NavLink>))}
                     </div>
                     {user ? <button onClick={signOut} className="btn-navy w-full">Sign out</button>

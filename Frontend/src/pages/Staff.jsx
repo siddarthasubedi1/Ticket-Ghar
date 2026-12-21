@@ -4,7 +4,7 @@ import { Api_Url } from "../services/apiConfig";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
-/** Staff area: ticket verification and shortcuts to Django Admin (where companies, bookings, payments and refunds are managed). */
+/** Admin area: ticket verification and shortcuts to Django Admin (where companies, bookings, payments and refunds are managed). */
 export default function Staff() {
     const { user } = useAuth();
     const [token, setToken] = useState("");
@@ -17,8 +17,8 @@ export default function Staff() {
     const adminLinks = [["providers/serviceprovider/", "Companies & onboarding"], ["bookings/booking/", "Bookings"], ["payments/payment/", "Payments"], ["payments/refund/", "Refund requests"], ["support/contactmessage/", "Contact messages"]];
     return (
         <div className="page max-w-3xl">
-            <h1 className="text-3xl font-extrabold">Staff area</h1>
-            <p className="text-slate-600">Signed in as {user.email} ({user.role === "ADMIN" ? "Platform admin" : "Ticket agent"}). What you can open in Django Admin depends on your assigned permissions.</p>
+            <h1 className="text-3xl font-extrabold">Admin area</h1>
+            <p className="text-slate-600">Signed in as {user.email} (Platform admin).</p>
             <section className="card"><h2 className="mb-3 text-lg font-extrabold">Manage in Django Admin</h2>
                 <div className="grid gap-2 sm:grid-cols-2">{adminLinks.map(([p, n]) => <a key={p} href={`${Api_Url}/admin/${p}`} target="_blank" rel="noreferrer" className="btn-outline justify-between">{n}<ExternalLink className="h-4 w-4" aria-hidden="true" /></a>)}</div></section>
             <section className="card"><h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold"><ScanLine className="h-5 w-5" aria-hidden="true" />Verify a ticket</h2>

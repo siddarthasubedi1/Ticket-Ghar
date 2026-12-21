@@ -1,16 +1,31 @@
-# React + Vite
+# Ticket Ghar – Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite 8 + Tailwind CSS 4 single-page app for [Ticket Ghar](../README.md).
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+cp .env.example .env     # VITE_API_URL=http://127.0.0.1:8000
+npm install
+npm run dev              # http://localhost:5173
+```
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run Oxlint |
 
-## Expanding the Oxlint configuration
+## Source layout
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `src/pages/` – route-level pages; `src/pages/company/` is the company dashboard
+- `src/components/` – reusable components grouped by feature (bus, seats, booking, auth, ...)
+- `src/services/` – API client (`api.js`) and service wrappers
+- `src/context/AuthContext.jsx` – login state and role handling
+- `src/components/auth/Guards.jsx` – `RequireAuth` and `GuestOnly` route guards
+- `src/layouts/` – shared layouts
+
+Add your own hero image at `public/images/hero.jpg` (not bundled).

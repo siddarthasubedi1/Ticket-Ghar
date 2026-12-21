@@ -27,7 +27,7 @@
 - [Configuration](#configuration)
 - [Running background jobs](#running-background-jobs)
 - [API overview](#api-overview)
-- [User roles](#user-roles)
+- [User roles and dashboards](#user-roles-and-dashboards)
 - [How booking and payment work](#how-booking-and-payment-work)
 - [Testing and linting](#testing-and-linting)
 - [Deployment](#deployment)
@@ -60,7 +60,7 @@ dashboard to manage vehicles, trips, capacity, bookings, customers and revenue.
 
 **For the platform team**
 - Django admin for approving provider companies, catalog content and gallery images
-- Ticket-agent role with fine-grained Django permissions
+- Admin area (`/staff`) for the platform admin, with shortcuts into Django Admin
 - Ticket verification endpoint for scanning QR codes at boarding
 
 **Engineering**
@@ -105,7 +105,7 @@ Ticket-Ghar/
 │       ├── services/        API client and service wrappers
 │       ├── context/         AuthContext
 │       └── layouts/         CompanyLayout
-├── docs/                    architecture, API, deployment, maintainer guide
+├── docs/                    architecture, API, user accounts, deployment, maintainer guide
 ├── .github/                 CI, issue/PR templates, Dependabot, CODEOWNERS
 └── README.md
 ```
@@ -230,16 +230,29 @@ Company-dashboard requests may send `X-Company-Id` to choose the active company.
 | `/support/` | contact form |
 | `/admin/` | Django admin |
 
-More detail in [`docs/API.md`](docs/API.md).
+More detail in [`docs/API.md`](docs/API.md). Account setup for each role: [`docs/USER_ACCOUNTS.md`](docs/USER_ACCOUNTS.md).
 
-## User roles
+## User roles and dashboards
 
-| Role | How it is assigned | Can do |
-| --- | --- | --- |
-| **Customer** | Default for registered users | Search, book, pay, cancel, review |
-| **Company** | Active membership of an approved provider (Owner / Manager / Staff) | Use the `/company` dashboard for their own company |
-| **Agent** | `is_staff` user with Django permissions | Staff tools, ticket verification |
-| **Admin** | Superuser | Full platform control, company approval |
+Ticket Ghar has **three kinds of users**. The backend decides the role on every request.
+
+| Role | How the account is created | After login you land on | Dashboard |
+| --- | --- | --- | --- |
+| **Admin** | `python manage.py createsuperuser` | `/staff` | **Admin area** (verify tickets, shortcuts) + full **Django Admin** at `/admin/` |
+| **Company** | Admin adds a company in Django Admin; the owner gets an email invitation | `/company` | **Company dashboard** (vehicles, trips, capacity, bookings, customers, revenue, reviews, profile) |
+| **Customer** | Anyone registers at `/register` | `/` (home) | No dashboard; personal pages **My bookings** (`/booking`) and **Profile** (`/profile`) |
+
+Inside a company there are sub-roles: **Owner**, **Manager** and **Staff**. Owner and Manager can change data;
+Staff are read-only; Revenue is visible to Owner and Manager only. Companies must be **Approved** before their dashboard works.
+
+> Step-by-step instructions for creating and trying each account are in
+> [`docs/USER_ACCOUNTS.md`](docs/USER_ACCOUNTS.md).
+
+### Quick start: try all three users
+
+1. **Admin:** `python manage.py createsuperuser`, then log in at <http://localhost:5173/login>.
+2. **Company:** in Django Admin go to *Providers → Service providers → Add*, fill in the company and owner email, tick **Approve the company immediately**, and save. With `DEBUG=True` the invitation email (with the activation link) is printed in the backend terminal. Open the link, set a password, log in.
+3. **Customer:** open `/register` and sign up, or log in with an existing customer account.
 
 ## How booking and payment work
 

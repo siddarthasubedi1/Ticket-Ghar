@@ -83,7 +83,7 @@ const App = () => (
                             <Route path="/checkout/:code" element={<Checkout />} />
                             <Route path="/payment/result/:reference" element={<PaymentResult />} />
                         </Route>
-                        <Route element={<RequireAuth roles={["ADMIN", "AGENT"]} />}>
+                        <Route element={<RequireAuth roles={["ADMIN"]} />}>
                             <Route path="/staff" element={<Staff />} />
                         </Route>
                         <Route path="*" element={<NotFound />} />
