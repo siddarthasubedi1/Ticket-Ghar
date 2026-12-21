@@ -6,30 +6,37 @@ from django.db.models import Q
 from django.utils import timezone
 
 from .validators import validate_document
+from django.utils.text import slugify
 
 private_storage = FileSystemStorage(location=str(settings.PRIVATE_MEDIA_ROOT))
 
 
 class Amenity(models.Model):
-    class Code(models.TextChoices):
-        SLEEPER = "SLEEPER", "Sleeper"
-        WASHROOM = "WASHROOM", "Washroom"
-        BREAKFAST = "BREAKFAST", "Breakfast"
-        WATER = "WATER", "Water"
-        AC = "AC", "Air conditioning"
-        OTHER = "OTHER", "Other"
-
+    name = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text="Shown to people, for example: WiFi, Charging port",
+    )
     code = models.CharField(
-        max_length=20,
-        choices=Code.choices,
+        max_length=50,
         unique=True,
+        blank=True,
+        help_text="Short unique code. Leave empty to generate it from the name.",
     )
 
     class Meta:
-        ordering = ("code",)
+        ordering = ("name", "code")
+        verbose_name_plural = "amenities"
+
+    def save(self, *args, **kwargs):
+        if not self.code and self.name:
+            self.code = slugify(self.name).replace("-", "_").upper()
+        if not self.name and self.code:
+            self.name = self.code.replace("_", " ").title()
+        super().save(*args, **kwargs)
 
     def __str__(self):
-        return self.get_code_display()
+        return self.name or self.code
 
 
 class ServiceProvider(models.Model):
@@ -67,7 +74,9 @@ class ServiceProvider(models.Model):
     description = models.TextField(blank=True)
     tagline = models.CharField(max_length=150, blank=True)
     website = models.URLField(blank=True)
-    cover_image = models.ImageField(upload_to="providers/covers/", blank=True, null=True)
+    cover_image = models.ImageField(
+        upload_to="providers/covers/", blank=True, null=True
+    )
     reviews = GenericRelation("catalog.Review")
 
     logo = models.ImageField(
@@ -93,14 +102,25 @@ class ServiceProvider(models.Model):
         choices=Status.choices,
         default=Status.PENDING,
     )
-    operating_locations = models.TextField(blank=True, help_text="Cities / regions where the company operates, one per line")
-    is_verified = models.BooleanField(default=False, help_text="Documents checked by the platform team")
+    operating_locations = models.TextField(
+        blank=True,
+        help_text="Cities / regions where the company operates, one per line",
+    )
+    is_verified = models.BooleanField(
+        default=False, help_text="Documents checked by the platform team"
+    )
     verified_at = models.DateTimeField(blank=True, null=True)
     verified_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="verified_providers"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="verified_providers",
     )
     approved_at = models.DateTimeField(blank=True, null=True)
-    status_note = models.CharField(max_length=255, blank=True, help_text="Reason for rejection or suspension")
+    status_note = models.CharField(
+        max_length=255, blank=True, help_text="Reason for rejection or suspension"
+    )
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -139,7 +159,9 @@ class ProviderMembership(models.Model):
         default=Role.STAFF,
     )
 
-    designation = models.CharField(max_length=100, blank=True, help_text="e.g. Managing Director")
+    designation = models.CharField(
+        max_length=100, blank=True, help_text="e.g. Managing Director"
+    )
     is_active = models.BooleanField(default=True)
     joined_at = models.DateTimeField(auto_now_add=True)
 
@@ -171,11 +193,23 @@ class ProviderDocument(models.Model):
         AUTHORIZATION = "AUTHORIZATION", "Authorization letter"
         OTHER = "OTHER", "Other"
 
-    provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name="documents")
+    provider = models.ForeignKey(
+        ServiceProvider, on_delete=models.CASCADE, related_name="documents"
+    )
     doc_type = models.CharField(max_length=20, choices=DocType.choices)
-    file = models.FileField(upload_to="provider_docs/%Y/%m/", storage=private_storage, validators=[validate_document])
+    file = models.FileField(
+        upload_to="provider_docs/%Y/%m/",
+        storage=private_storage,
+        validators=[validate_document],
+    )
     note = models.CharField(max_length=200, blank=True)
-    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -188,13 +222,21 @@ class ProviderDocument(models.Model):
 class ProviderInvitation(models.Model):
     """Expiring single-use invitation that lets a new owner set their own password."""
 
-    provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name="invitations")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="provider_invitations")
+    provider = models.ForeignKey(
+        ServiceProvider, on_delete=models.CASCADE, related_name="invitations"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="provider_invitations",
+    )
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     used_at = models.DateTimeField(blank=True, null=True)
     revoked_at = models.DateTimeField(blank=True, null=True)
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -202,7 +244,11 @@ class ProviderInvitation(models.Model):
 
     @property
     def is_usable(self):
-        return not self.used_at and not self.revoked_at and self.expires_at > timezone.now()
+        return (
+            not self.used_at
+            and not self.revoked_at
+            and self.expires_at > timezone.now()
+        )
 
     @property
     def state(self):
@@ -216,8 +262,16 @@ class ProviderInvitation(models.Model):
 class OnboardingEvent(models.Model):
     """Audit trail of onboarding and status changes."""
 
-    provider = models.ForeignKey(ServiceProvider, on_delete=models.CASCADE, related_name="events")
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    provider = models.ForeignKey(
+        ServiceProvider, on_delete=models.CASCADE, related_name="events"
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     event = models.CharField(max_length=60)
     detail = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
