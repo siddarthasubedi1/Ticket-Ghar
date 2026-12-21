@@ -1,0 +1,36 @@
+# --- Secrets (never commit) ---
+.env
+*.env
+!.env.example
+!*.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Django runtime data ---
+db.sqlite3
+Backend/media/
+Backend/private_media/
+Backend/staticfiles/
+*.log
+
+# --- Node ---
+node_modules/
+dist/
+dist-ssr/
+npm-debug.log*
+
+# --- Editors / OS ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
