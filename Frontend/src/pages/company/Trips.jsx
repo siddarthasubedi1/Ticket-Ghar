@@ -27,6 +27,12 @@ export function Trips() {
         try { await api.post("/company/requests/", { kind: "TRIP", data: { return_of: id, return_departure: when.trim() } }, { auth: true }); window.alert("Return trip request sent to the admin."); }
         catch (e) { window.alert(e.message); }
     };
+    const [change, setChange] = useState(null);
+    const sendChange = async (e) => {
+        e.preventDefault();
+        try { await api.post("/company/requests/", { kind: "TRIP", data: change }, { auth: true }); setChange(null); window.alert("Route change sent to the admin."); }
+        catch (er) { window.alert(er.message); }
+    };
     const addRoute = async () => {
         try { await api.post("/company/routes/", newRoute, { auth: true }); setNewRoute({ origin: "", destination: "" }); window.alert("Route request sent. Request the trip after the admin approves it."); }
         catch (e) { setErr(e.message); }
@@ -56,10 +62,17 @@ export function Trips() {
                             <tr key={t.id} className="hover:bg-slate-50"><td className="px-4 py-3 font-bold">{t.origin} → {t.destination}</td><td className="px-4 py-3">{t.vehicle_number}</td>
                                 <td className="px-4 py-3">{fmtDate(t.departure_at, { dateStyle: "medium", timeStyle: "short" })}</td><td className="px-4 py-3">{money(t.fare)}</td>
                                 <td className="px-4 py-3">{t.seats_booked}/{t.seats_total}{t.seats_held ? <span className="text-slate-500"> (+{t.seats_held} held)</span> : null}</td>
-                                <td className="px-4 py-3"><Badge status={t.status} /></td><td className="px-4 py-3 text-right"><Link className="font-bold text-brand-dark underline" to={`/company/trips/${t.id}`}>Seat map</Link>{canWrite(company) && <button className="ml-3 font-bold text-brand-dark underline" onClick={() => addReturn(t.id)}>Add return</button>}</td></tr>))}
+                                <td className="px-4 py-3"><Badge status={t.status} /></td><td className="px-4 py-3 text-right"><Link className="font-bold text-brand-dark underline" to={`/company/trips/${t.id}`}>Seat map</Link>{canWrite(company) && <button className="ml-3 font-bold text-brand-dark underline" onClick={() => addReturn(t.id)}>Add return</button>}{canWrite(company) && <button className="ml-3 font-bold text-brand-dark underline" onClick={() => setChange({ change_of: t.id })}>Change route</button>}</td></tr>))}
                     </Table>
                     <Pager page={page} count={count} onPage={setPage} />
                 </>)}
+            <Modal open={!!change} title="Request a route change" onClose={() => setChange(null)}>
+                <form onSubmit={sendChange} className="space-y-3">
+                    {[["origin", "New from"], ["destination", "New to"], ["departure_at", "Departure", "datetime-local"], ["arrival_at", "Arrival", "datetime-local"]].map(([k, label, type = "text"]) => (
+                        <label key={k} className="label block">{label}<input className="field mt-1" type={type} required value={change?.[k] || ""} onChange={(e) => setChange({ ...change, [k]: e.target.value })} /></label>))}
+                    <button className="btn w-full">Send to admin</button>
+                </form>
+            </Modal>
             <Modal open={adding} title="New trip" onClose={() => setAdding(false)}>
                 <form onSubmit={create} className="space-y-3">
                     {err && <p role="alert" className="rounded-lg bg-red-100 px-3 py-2 text-sm text-red-700">{err}</p>}

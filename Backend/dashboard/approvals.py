@@ -1,14 +1,16 @@
+from django.core.mail import send_mail
 from django.core.exceptions import ValidationError as ModelError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import ValidationError
 
+from accounts.models import User
 from activities.models import Activity, TimeSlot
 from bookings.services import ensure_trip_seats
 from packages.models import Departure, Package
 from providers.models import ChangeRequest
-from transport.models import Trip
+from transport.models import Route, Trip
 from transport.layout import generate_seats_for
 from transport.returns import create_return
 
@@ -36,6 +38,30 @@ def _return(trip, data):
     return back
 
 
+def _change_route(provider, data):
+    trip = Trip.objects.filter(pk=data["change_of"], vehicle__provider=provider, status="SCHEDULED").first()
+    origin, destination = str(data.get("origin") or "").strip(), str(data.get("destination") or "").strip()
+    if not trip or not origin or not destination or origin.lower() == destination.lower():
+        raise ValidationError("Choose your scheduled trip and two different places.")
+    if trip.trip_seats.filter(status__in=["HELD", "BOOKED"]).exists():
+        raise ValidationError("This trip has booked seats. Cancel those bookings first.")
+    start = parse_datetime(str(data.get("departure_at") or ""))
+    end = parse_datetime(str(data.get("arrival_at") or ""))
+    if not start or not end:
+        raise ValidationError("Give the new departure and arrival times.")
+    start, end = [timezone.make_aware(x) if timezone.is_naive(x) else x for x in (start, end)]
+    if end <= start or start <= timezone.now():
+        raise ValidationError("Departure must be in the future and before arrival.")
+    if Trip.objects.filter(vehicle=trip.vehicle, status="SCHEDULED", departure_at__lt=end, arrival_at__gt=start).exclude(pk=trip.pk).exists():
+        raise ValidationError("That vehicle already has a trip at this time.")
+    trip.route = (Route.objects.filter(origin__iexact=origin, destination__iexact=destination, mode=provider.provider_type).first()
+                  or Route.objects.create(origin=origin, destination=destination, mode=provider.provider_type))
+    trip.departure_at, trip.arrival_at = start, end
+    trip.save()
+    trip.stops.all().delete()  # old boarding points belong to the old route
+    return trip
+
+
 def apply(kind, provider, data):
     """Create the real object. Raises if the data is not valid."""
     if kind not in ALLOWED.get(provider.provider_type, ()):
@@ -45,6 +71,8 @@ def apply(kind, provider, data):
         if not trip:
             raise ValidationError("Choose one of your own trips.")
         return _return(trip, data)
+    if kind == "TRIP" and data.get("change_of"):
+        return _change_route(provider, data)
     serializers = {"VEHICLE": VehicleSerializer, "ROUTE": RouteSerializer, "TRIP": TripSerializer}
     if kind in serializers:
         s = serializers[kind](data=data, context={"provider": provider, "request": None})
@@ -87,4 +115,8 @@ def submit(request, kind, data):
             transaction.set_rollback(True)
     except (IntegrityError, ModelError, TypeError, ValueError):
         raise ValidationError("Some details are invalid or already exist.")
-    return ChangeRequest.objects.create(provider=request.provider, requested_by=request.user, kind=kind, data=data)
+    item = ChangeRequest.objects.create(provider=request.provider, requested_by=request.user, kind=kind, data=data)
+    admins = list(User.objects.filter(is_superuser=True, is_active=True).values_list("email", flat=True))
+    send_mail(f"New request from {request.provider.name}", f"{kind}: {data}\nReview it in the admin under Change requests.",
+              None, admins, fail_silently=True)
+    return item

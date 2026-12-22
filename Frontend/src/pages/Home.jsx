@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { BadgeCheck, ChevronLeft, ChevronRight, Headset, ShieldCheck, Ticket, Bus, Plane, TramFront, Mountain, Map as MapIcon } from "lucide-react";
 import SearchTabs from "../components/home/SearchTabs";
@@ -22,7 +22,7 @@ function Carousel({ items }) {
         <div className="relative">
             <div ref={ref} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 [scrollbar-width:none]" tabIndex={0} aria-label="Popular destinations">
                 {items.map((d) => (
-                    <Link key={d.id} to={`/travel?destination=${d.slug}`} className="group hover-zoom relative h-64 w-72 shrink-0 snap-start overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-slate-600">
+                    <Link key={d.id} to={`/travel?destination=${d.slug}`} className="tile group relative h-80 w-72 shrink-0 snap-start overflow-hidden rounded-2xl bg-gradient-to-br from-navy to-slate-600">
                         {d.cover && <img src={mediaUrl(d.cover)} alt="" loading="lazy" className="h-full w-full object-cover" />}
                         <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/10 to-transparent" />
                         <div className="absolute bottom-0 p-4 text-white"><p className="text-xs font-semibold uppercase tracking-wide text-orange-300">{d.region}</p><p className="text-xl font-extrabold">{d.name}</p><p className="line-clamp-2 text-sm text-slate-200">{d.short_description}</p></div>
@@ -35,9 +35,32 @@ function Carousel({ items }) {
     );
 }
 
+function Hero({ places }) {
+    const slides = places.filter((p) => p.cover).slice(0, 5);
+    const [n, setN] = useState(0);
+    useEffect(() => {
+        if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+        const id = setInterval(() => setN((x) => x + 1), 5000);
+        return () => clearInterval(id);
+    }, [slides.length]);
+    const active = slides.length ? n % slides.length : 0;
+    return (
+        <section style={hero} className="relative overflow-hidden text-white">
+            {slides.map((p, i) => <img key={p.id} src={mediaUrl(p.cover)} alt="" className={`slide absolute inset-0 h-full w-full object-cover ${i === active ? "scale-110 opacity-100" : "scale-100 opacity-0"}`} />)}
+            <div className="absolute inset-0 bg-gradient-to-b from-navy/40 to-navy/80" />
+            <div className="relative mx-auto max-w-6xl px-4 pb-32 pt-20 text-center sm:pt-28">
+                <p className="font-serif text-lg italic text-orange-300">Explore the beautiful places of Nepal</p>
+                <h1 className="mt-2 font-serif text-4xl font-bold sm:text-6xl">{slides[active]?.name || "Book every journey in one ghar"}</h1>
+                <p className="mx-auto mt-4 max-w-xl text-lg text-slate-200">{slides[active]?.short_description || "Buses, flights, cable cars, paragliding and travel packages."}</p>
+                <div className="mt-6 flex justify-center gap-2">{slides.map((p, i) => <button key={p.id} type="button" aria-label={`Show ${p.name}`} onClick={() => setN(i)} className={`h-2 rounded-full transition-all ${i === active ? "w-8 bg-brand" : "w-2 bg-white/60"}`} />)}</div>
+            </div>
+        </section>
+    );
+}
+
 const Section = ({ title, link, children }) => (
-    <section className="mx-auto max-w-6xl px-4 py-10">
-        <div className="mb-5 flex items-end justify-between gap-3"><h2 className="text-2xl font-extrabold sm:text-3xl">{title}</h2>{link && <Link to={link[0]} className="text-sm font-bold text-brand-dark underline">{link[1]}</Link>}</div>{children}
+    <section className="rise mx-auto max-w-6xl px-4 py-12">
+        <div className="mb-5 flex items-end justify-between gap-3"><h2 className="border-b-4 border-brand pb-1 font-serif text-2xl font-bold sm:text-3xl">{title}</h2>{link && <Link to={link[0]} className="text-sm font-bold text-brand-dark underline">{link[1]}</Link>}</div>{children}
     </section>
 );
 
@@ -56,13 +79,7 @@ export default function Home() {
 
     return (
         <>
-            <section style={hero} className="text-white">
-                <div className="mx-auto max-w-6xl px-4 pb-24 pt-16 sm:pt-24">
-                    <p className="text-sm font-bold uppercase tracking-widest text-orange-300">Nepal’s travel ticket marketplace</p>
-                    <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight sm:text-6xl">Book every journey in one ghar.</h1>
-                    <p className="mt-4 max-w-xl text-lg text-slate-200">Buses, flights, cable cars, paragliding and travel packages, with payments verified and tickets on your phone.</p>
-                </div>
-            </section>
+            <Hero places={dest.data || []} />
             <div className="relative z-10 mx-auto -mt-16 max-w-5xl px-4"><div className="rounded-2xl bg-white p-5 text-navy shadow-xl ring-1 ring-slate-200"><SearchTabs /></div></div>
 
             <Section title="Everything for your trip">

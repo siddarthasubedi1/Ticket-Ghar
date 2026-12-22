@@ -65,6 +65,12 @@ class TripSerializer(serializers.ModelSerializer):
                   "fare", "status", "notes", "seats_total", "seats_booked", "seats_held"]
 
     def validate(self, attrs):
+        t = self.instance
+        if t and (attrs.get("route", t.route) != t.route or attrs.get("vehicle", t.vehicle) != t.vehicle):
+            raise serializers.ValidationError("Only the admin can change this. Send a route change request.")
+        return self._validate(attrs)
+
+    def _validate(self, attrs):
         provider = self.context["provider"]
         vehicle = attrs.get("vehicle") or getattr(self.instance, "vehicle", None)
         route = attrs.get("route") or getattr(self.instance, "route", None)

@@ -36,7 +36,10 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -45,16 +48,134 @@ button {
 }
 
 @layer components {
-  .page { @apply mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12; }
-  .card { @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200; }
-  .field { @apply h-12 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal text-navy outline-none transition focus:border-navy focus:ring-2 focus:ring-orange-200; }
-  .btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-bold text-navy transition hover:bg-orange-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-outline { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 font-semibold text-navy transition hover:border-navy disabled:opacity-50; }
-  .btn-navy { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-navy px-6 font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50; }
-  .btn-sm { @apply h-9 rounded-lg px-3 text-sm; }
-  .label { @apply block text-sm font-semibold text-slate-700; }
-  .hover-zoom img { @apply transition duration-500 group-hover:scale-105; }
+  .page {
+    @apply mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12;
+  }
+
+  .card {
+    @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200;
+  }
+
+  .field {
+    @apply h-12 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal text-navy outline-none transition focus:border-navy focus:ring-2 focus:ring-orange-200;
+  }
+
+  .btn {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 font-bold text-navy transition hover:bg-orange-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-outline {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 font-semibold text-navy transition hover:border-navy disabled:opacity-50;
+  }
+
+  .btn-navy {
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-navy px-6 font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50;
+  }
+
+  .btn-sm {
+    @apply h-9 rounded-lg px-3 text-sm;
+  }
+
+  .label {
+    @apply block text-sm font-semibold text-slate-700;
+  }
+
+  .hover-zoom img {
+    @apply transition duration-500 group-hover:scale-105;
+  }
 }
 
-.skeleton { background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
-@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+
+/* Motion and hover effects */
+.btn {
+  transition: transform .25s, box-shadow .25s;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -8px rgb(249 115 22 / .7);
+}
+
+main article,
+main .card {
+  transition: transform .3s, box-shadow .3s;
+}
+
+main article:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px -18px rgb(20 35 61 / .45);
+}
+
+.tile img {
+  transition: transform .7s;
+}
+
+.tile:hover img,
+.tile:focus-visible img {
+  transform: scale(1.12) rotate(1deg);
+}
+
+.tile p:last-child {
+  max-height: 0;
+  opacity: 0;
+  transition: all .45s;
+}
+
+.tile:hover p:last-child,
+.tile:focus-visible p:last-child {
+  max-height: 4rem;
+  opacity: 1;
+}
+
+.slide {
+  transition: opacity 1.2s, transform 7s linear;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .rise {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+}
+
+@media (hover: none) {
+  .tile p:last-child {
+    max-height: 4rem;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .slide,
+  .tile img,
+  .rise,
+  main article {
+    transition: none;
+    animation: none;
+  }
+}
