@@ -21,6 +21,12 @@ export function Trips() {
     const f = (k) => (e) => { setFilters({ ...filters, [k]: e.target.value }); setPage(1); };
     const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
+    const addReturn = async (id) => {
+        const when = window.prompt("Return departure (YYYY-MM-DD HH:MM)");
+        if (!when) return;
+        try { await api.post("/company/requests/", { kind: "TRIP", data: { return_of: id, return_departure: when.trim() } }, { auth: true }); window.alert("Return trip request sent to the admin."); }
+        catch (e) { window.alert(e.message); }
+    };
     const addRoute = async () => {
         try { await api.post("/company/routes/", newRoute, { auth: true }); setNewRoute({ origin: "", destination: "" }); window.alert("Route request sent. Request the trip after the admin approves it."); }
         catch (e) { setErr(e.message); }
@@ -28,7 +34,7 @@ export function Trips() {
     const create = async (e) => {
         e.preventDefault(); setErr("");
         try {
-            await api.post("/company/trips/", { ...form, route: Number(form.route), vehicle: Number(form.vehicle), departure_at: new Date(form.departure_at).toISOString(), arrival_at: new Date(form.arrival_at).toISOString() }, { auth: true });
+            await api.post("/company/trips/", { ...form, route: Number(form.route), vehicle: Number(form.vehicle), departure_at: new Date(form.departure_at).toISOString(), arrival_at: new Date(form.arrival_at).toISOString(), return_departure: form.return_departure || undefined }, { auth: true });
             setAdding(false); window.alert("Trip request sent to the admin for approval.");
         } catch (e2) { setErr(e2.message); }
     };
@@ -50,7 +56,7 @@ export function Trips() {
                             <tr key={t.id} className="hover:bg-slate-50"><td className="px-4 py-3 font-bold">{t.origin} → {t.destination}</td><td className="px-4 py-3">{t.vehicle_number}</td>
                                 <td className="px-4 py-3">{fmtDate(t.departure_at, { dateStyle: "medium", timeStyle: "short" })}</td><td className="px-4 py-3">{money(t.fare)}</td>
                                 <td className="px-4 py-3">{t.seats_booked}/{t.seats_total}{t.seats_held ? <span className="text-slate-500"> (+{t.seats_held} held)</span> : null}</td>
-                                <td className="px-4 py-3"><Badge status={t.status} /></td><td className="px-4 py-3 text-right"><Link className="font-bold text-brand-dark underline" to={`/company/trips/${t.id}`}>Seat map</Link></td></tr>))}
+                                <td className="px-4 py-3"><Badge status={t.status} /></td><td className="px-4 py-3 text-right"><Link className="font-bold text-brand-dark underline" to={`/company/trips/${t.id}`}>Seat map</Link>{canWrite(company) && <button className="ml-3 font-bold text-brand-dark underline" onClick={() => addReturn(t.id)}>Add return</button>}</td></tr>))}
                     </Table>
                     <Pager page={page} count={count} onPage={setPage} />
                 </>)}
@@ -64,6 +70,7 @@ export function Trips() {
                     <div className="grid grid-cols-2 gap-3"><Field label="Departure"><input className="field mt-1" type="datetime-local" required value={form.departure_at} onChange={set("departure_at")} /></Field><Field label="Arrival"><input className="field mt-1" type="datetime-local" required value={form.arrival_at} onChange={set("arrival_at")} /></Field></div>
                     <Field label="Fare per seat (Rs.)"><input className="field mt-1" type="number" min="1" step="0.01" required value={form.fare} onChange={set("fare")} /></Field>
                     <Field label="Notes for passengers"><input className="field mt-1" value={form.notes} onChange={set("notes")} /></Field>
+                    <Field label="Return trip leaves (optional, leave empty for one way)"><input className="field mt-1" type="datetime-local" value={form.return_departure || ""} onChange={set("return_departure")} /></Field>
                     <button className="btn w-full">Create trip</button>
                 </form>
             </Modal>

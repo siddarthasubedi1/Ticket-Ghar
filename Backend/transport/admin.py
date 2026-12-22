@@ -4,6 +4,7 @@ from bookings.services import ensure_trip_seats
 from catalog.admin import GalleryInline
 
 from .layout import generate_seats_for
+from .returns import create_return
 from .models import FlightDetail, Route, Seat, Trip, TripStop, Vehicle
 
 
@@ -41,7 +42,22 @@ class TripAdmin(admin.ModelAdmin):
     list_display = ("route", "vehicle", "departure_at", "fare", "status")
     list_filter = ("status", "route__mode")
     inlines = [TripStopInline, FlightDetailInline]
-    actions = ["create_missing_seats"]
+    actions = ["create_missing_seats", "add_return"]
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+
+    def _return_for(self, request, trip):
+        back = create_return(trip)
+        if back:
+            self.message_user(request, f"Return trip added: {back}")
+        else:
+            self.message_user(request, f"No return added for {trip}: the vehicle is busy then.", messages.WARNING)
+
+    @admin.action(description="Create return trip (next day)")
+    def add_return(self, request, queryset):
+        for trip in queryset:
+            self._return_for(request, trip)
 
     @admin.action(description="Create missing trip seats")
     def create_missing_seats(self, request, queryset):

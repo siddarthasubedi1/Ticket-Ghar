@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, rows } from "../../services/api";
+import { api, rows, mediaUrl } from "../../services/api";
 import useFetch from "../../hooks/fetch";
 import { canWrite, useCompany } from "../../components/company/hooks";
 
@@ -33,6 +33,28 @@ function RequestForm({ kind, onSent }) {
     );
 }
 
+function Photos({ type, title }) {
+    const list = useFetch(async () => rows(await api.get(`/company/${type}/`, { auth: true })), [type]);
+    const [id, setId] = useState("");
+    const [msg, setMsg] = useState("");
+    const photos = useFetch(async () => (id ? api.get(`/company/${type}/${id}/photos/`, { auth: true }) : []), [type, id]);
+    const upload = async (e) => {
+        const body = new FormData();
+        body.append("image", e.target.files[0]);
+        try { await api.post(`/company/${type}/${id}/photos/`, body, { auth: true, form: true }); setMsg("Photo added."); photos.reload(); }
+        catch (err) { setMsg(err.message); }
+        e.target.value = "";
+    };
+    return (
+        <div className="card space-y-2">
+            <h2 className="text-lg font-extrabold">{title}</h2>
+            <select className="field" value={id} onChange={(e) => setId(e.target.value)}><option value="">Select...</option>{rows(list.data).map((p) => <option key={p.id} value={p.id}>{p.name || p.title}</option>)}</select>
+            {id && <input type="file" accept="image/*" onChange={upload} />}{msg && <p role="status" className="text-sm">{msg}</p>}
+            <div className="flex flex-wrap gap-2">{rows(photos.data).map((p) => <img key={p.id} src={mediaUrl(p.url)} alt="" className="h-24 w-32 rounded-lg object-cover" />)}</div>
+        </div>
+    );
+}
+
 export default function Requests() {
     const company = useCompany();
     const res = useFetch(() => api.get("/company/requests/", { auth: true }), []);
@@ -40,6 +62,8 @@ export default function Requests() {
         <>
             <h1 className="text-2xl font-extrabold">Requests</h1>
             {canWrite(company) && (KINDS[company.provider_type] || []).map((k) => <RequestForm key={k} kind={k} onSent={res.reload} />)}
+            {canWrite(company) && (KINDS[company.provider_type] || []).includes("SLOT") && <Photos type="activities" title="Activity photos" />}
+            {canWrite(company) && (KINDS[company.provider_type] || []).includes("DEPARTURE") && <Photos type="packages" title="Package photos" />}
             <ul className="card space-y-2 text-sm">{rows(res.data).map((r) => <li key={r.id}><b>{r.kind}</b> · {r.status} · {Object.values(r.data).join(", ")}</li>)}{!rows(res.data).length && <li>No requests yet.</li>}</ul>
         </>
     );
