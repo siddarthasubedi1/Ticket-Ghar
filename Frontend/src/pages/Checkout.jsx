@@ -6,7 +6,7 @@ import useFetch from "../hooks/fetch";
 import { ErrorState, PageLoader } from "../components/ui/kit";
 import { BookingSummary } from "../components/booking/BookingSummary";
 
-const GATEWAYS = [["ESEWA", "eSewa", "Pay with your eSewa wallet"], ["KHALTI", "Khalti", "Pay with Khalti wallet or banking"]];
+const GATEWAYS = [["ESEWA", "eSewa", "Pay with your eSewa wallet"], ["KHALTI", "Khalti", "Pay with Khalti wallet or banking"], ["CASH", "Cash in hand", "Book now, pay cash later"]];
 
 function useCountdown(iso) {
     const [left, setLeft] = useState(() => (iso ? new Date(iso) - Date.now() : 0));
@@ -45,7 +45,8 @@ export default function Checkout() {
         setBusy(true); setMessage("");
         try {
             const res = await api.post("/payments/initiate/", { booking_code: code, gateway }, { auth: true });
-            redirectToGateway(res.redirect);
+            if (res.redirect) redirectToGateway(res.redirect);
+            else navigate(`/booking/${code}`, { replace: true });
         } catch (err) { setMessage(err.message); setBusy(false); }
     };
 
@@ -66,7 +67,7 @@ export default function Checkout() {
                     <BookingSummary booking={booking} />
                     <fieldset className="card">
                         <legend className="px-1 text-lg font-extrabold">Payment method</legend>
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <div className="mt-3 grid gap-3 sm:grid-cols-3">
                             {GATEWAYS.map(([id, name, hint]) => (
                                 <label key={id} className={`cursor-pointer rounded-xl border-2 p-4 transition ${gateway === id ? "border-brand bg-orange-50" : "border-slate-200 hover:border-slate-400"}`}>
                                     <input type="radio" name="gateway" className="sr-only" checked={gateway === id} onChange={() => setGateway(id)} />
@@ -76,7 +77,7 @@ export default function Checkout() {
                         </div>
                     </fieldset>
                     {message && <p role="alert" className="rounded-xl bg-red-100 px-4 py-3 text-sm text-red-700">{message}</p>}
-                    <button className="btn w-full" onClick={pay} disabled={busy}>{busy ? "Redirecting to payment..." : `Pay ${money(booking.total_amount)}`}</button>
+                    <button className="btn w-full" onClick={pay} disabled={busy}>{busy ? "Redirecting to payment..." : gateway === "CASH" ? "Book with cash" : `Pay ${money(booking.total_amount)}`}</button>
                     <p className="text-center text-xs text-slate-500">You are redirected to the payment provider. Your booking is confirmed only after TicketGhar verifies the payment with them. Hold ends {fmtDate(booking.expires_at, { timeStyle: "short" })}.</p>
                 </>
             )}

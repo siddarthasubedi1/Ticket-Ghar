@@ -35,6 +35,7 @@ const Trips = lazy(() => import("./pages/company/Trips").then((m) => ({ default:
 const TripSeats = lazy(() => import("./pages/company/Trips").then((m) => ({ default: m.TripSeats })));
 const CompanyBookings = lazy(() => import("./pages/company/Bookings"));
 const Capacity = lazy(() => import("./pages/company/More").then((m) => ({ default: m.Capacity })));
+const Requests = lazy(() => import("./pages/company/Requests"));
 const Customers = lazy(() => import("./pages/company/More").then((m) => ({ default: m.Customers })));
 const Revenue = lazy(() => import("./pages/company/More").then((m) => ({ default: m.Revenue })));
 const Reviews = lazy(() => import("./pages/company/More").then((m) => ({ default: m.Reviews })));
@@ -96,6 +97,7 @@ const App = () => (
                             <Route path="trips" element={<Trips />} />
                             <Route path="trips/:id" element={<TripSeats />} />
                             <Route path="capacity" element={<Capacity />} />
+                            <Route path="requests" element={<Requests />} />
                             <Route path="bookings" element={<CompanyBookings />} />
                             <Route path="customers" element={<Customers />} />
                             <Route path="revenue" element={<Revenue />} />

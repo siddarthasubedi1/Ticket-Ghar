@@ -278,3 +278,42 @@ class OnboardingEvent(models.Model):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class ChangeRequest(models.Model):
+    """Something a company wants to add. Created for real only when an admin approves it."""
+
+    provider = models.ForeignKey(
+        ServiceProvider, on_delete=models.CASCADE, related_name="change_requests"
+    )
+    requested_by = models.ForeignKey(
+        "accounts.User", on_delete=models.SET_NULL, null=True
+    )
+    kind = models.CharField(
+        max_length=10,
+        choices=[
+            (k, k.title())
+            for k in (
+                "VEHICLE",
+                "ROUTE",
+                "TRIP",
+                "ACTIVITY",
+                "SLOT",
+                "PACKAGE",
+                "DEPARTURE",
+            )
+        ],
+    )
+    data = models.JSONField()
+    status = models.CharField(
+        max_length=8,
+        default="PENDING",
+        choices=[(k, k.title()) for k in ("PENDING", "APPROVED", "REJECTED")],
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.get_kind_display()} request from {self.provider}"

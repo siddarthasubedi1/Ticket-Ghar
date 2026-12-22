@@ -12,6 +12,7 @@ from transport.models import Vehicle
 from .forms import ServiceProviderChangeForm, ServiceProviderCreateForm
 from .models import (
     Amenity,
+    ChangeRequest,
     OnboardingEvent,
     ProviderDocument,
     ProviderInvitation,
@@ -389,3 +390,39 @@ class ProviderMembershipAdmin(admin.ModelAdmin):
     list_filter = ("role", "is_active")
     search_fields = ("user__email", "provider__name")
     readonly_fields = ("joined_at",)
+
+
+@admin.register(ChangeRequest)
+class ChangeRequestAdmin(admin.ModelAdmin):
+    list_display = ("provider", "kind", "data", "status", "created_at")
+    list_filter = ("status", "kind", "provider")
+    readonly_fields = (
+        "provider",
+        "requested_by",
+        "kind",
+        "data",
+        "status",
+        "created_at",
+    )
+    actions = ("approve", "reject")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="Approve and create")
+    def approve(self, request, queryset):
+        from dashboard.approvals import apply
+
+        for r in queryset.filter(status="PENDING").order_by("created_at"):
+            try:
+                with transaction.atomic():
+                    apply(r.kind, r.provider, r.data)
+                    r.status = "APPROVED"
+                    r.save(update_fields=["status"])
+                self.message_user(request, f"{r}: created.")
+            except Exception as exc:  # noqa: BLE001
+                self.message_user(request, f"{r}: not created ({exc}).", messages.ERROR)
+
+    @admin.action(description="Reject")
+    def reject(self, request, queryset):
+        queryset.filter(status="PENDING").update(status="REJECTED")

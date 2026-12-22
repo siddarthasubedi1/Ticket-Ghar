@@ -7,6 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from .approvals import submit
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -47,6 +48,24 @@ class CompanyView:
         ctx.update(request=self.request, provider=self.request.provider,
                    full_contact=self.request.membership.role in MANAGERS)
         return ctx
+
+
+class RequestOnCreate:
+    """Companies can't add things directly: a POST becomes a request for the admin."""
+
+    def create(self, request, *args, **kwargs):
+        submit(request, self.request_kind, dict(request.data.items()))
+        return Response({"message": "Request sent to the admin for approval."}, status=202)
+
+
+class RequestView(CompanyView, APIView):
+    def get(self, request):
+        return Response([{"id": r.id, "kind": r.kind, "status": r.status, "data": r.data, "created_at": r.created_at}
+                         for r in request.provider.change_requests.all()[:100]])
+
+    def post(self, request):
+        submit(request, request.data.get("kind"), request.data.get("data") or {})
+        return Response({"message": "Request sent to the admin for approval."}, status=202)
 
 
 # ------------------------------------------------------------------ overview
@@ -116,7 +135,8 @@ class OverviewView(CompanyView, APIView):
 
 
 # ------------------------------------------------------------------ vehicles
-class VehicleListCreate(CompanyView, generics.ListCreateAPIView):
+class VehicleListCreate(RequestOnCreate, CompanyView, generics.ListCreateAPIView):
+    request_kind = "VEHICLE"
     serializer_class = VehicleSerializer
     parser_classes = [JSONParser, FormParser, MultiPartParser]
 
@@ -131,11 +151,6 @@ class VehicleListCreate(CompanyView, generics.ListCreateAPIView):
             qs = qs.filter(Q(number__icontains=q["search"]) | Q(model_name__icontains=q["search"]))
         return qs
 
-    def perform_create(self, serializer):
-        if self.provider.provider_type not in ("BUS", "FLIGHT"):
-            raise ValidationError("Vehicle management applies to bus and airline companies only.")
-        vehicle = serializer.save(provider=self.provider)
-        generate_seats_for(vehicle)
 
 
 class VehicleDetail(CompanyView, generics.RetrieveUpdateAPIView):
@@ -170,17 +185,14 @@ class VehiclePhotos(CompanyView, APIView):
 
 
 # ------------------------------------------------------------------ routes & trips
-class RouteListCreate(CompanyView, generics.ListCreateAPIView):
+class RouteListCreate(RequestOnCreate, CompanyView, generics.ListCreateAPIView):
+    request_kind = "ROUTE"
     serializer_class = RouteSerializer
     pagination_class = None
 
     def get_queryset(self):
         return Route.objects.filter(mode=self.provider.provider_type).order_by("origin", "destination")
 
-    def perform_create(self, serializer):
-        if self.provider.provider_type not in ("BUS", "FLIGHT"):
-            raise ValidationError("Routes apply to bus and airline companies only.")
-        serializer.save(mode=self.provider.provider_type)
 
 
 def trips_for(provider):
@@ -195,7 +207,8 @@ def trips_for(provider):
     )
 
 
-class TripListCreate(CompanyView, generics.ListCreateAPIView):
+class TripListCreate(RequestOnCreate, CompanyView, generics.ListCreateAPIView):
+    request_kind = "TRIP"
     serializer_class = TripSerializer
 
     def get_queryset(self):
@@ -212,9 +225,6 @@ class TripListCreate(CompanyView, generics.ListCreateAPIView):
             qs = qs.filter(Q(route__origin__icontains=q["search"]) | Q(route__destination__icontains=q["search"]))
         return qs.order_by("-departure_at")
 
-    def perform_create(self, serializer):
-        trip = serializer.save()
-        ensure_trip_seats(trip)
 
 
 class TripDetail(CompanyView, generics.RetrieveUpdateAPIView):

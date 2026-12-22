@@ -8,7 +8,7 @@ import { ErrorState, PageLoader } from "../components/ui/kit";
 
 const NAV = [
     ["/company", "Overview", LayoutDashboard, true], ["/company/vehicles", "Vehicles", Bus], ["/company/trips", "Trips & schedules", CalendarClock],
-    ["/company/capacity", "Capacity", Grid3x3], ["/company/bookings", "Bookings", Ticket], ["/company/customers", "Customers", Users],
+    ["/company/capacity", "Capacity", Grid3x3], ["/company/requests", "Requests", Ticket], ["/company/bookings", "Bookings", Ticket], ["/company/customers", "Customers", Users],
     ["/company/revenue", "Revenue", BarChart3], ["/company/reviews", "Reviews", Star], ["/company/profile", "Company profile", Settings],
 ];
 const LABELS = Object.fromEntries(NAV.map(([to, n]) => [to.split("/")[2] || "", n]));

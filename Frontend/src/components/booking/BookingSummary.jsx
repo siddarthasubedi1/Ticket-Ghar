@@ -1,3 +1,4 @@
+import ViewDetails from "./ViewDetails";
 import { Badge } from "../ui/kit";
 import { fmtDate, money } from "../../services/api";
 
@@ -33,6 +34,7 @@ export function BookingSummary({ booking }) {
             </ul>
             <p className="mt-3 flex justify-between border-t border-slate-200 pt-3 text-lg font-extrabold"><span>Total ({booking.quantity})</span><span>{money(booking.total_amount)}</span></p>
             <p className="mt-1 text-xs text-slate-500">Booking reference {booking.code}</p>
+            <ViewDetails booking={booking} />
         </section>
     );
 }

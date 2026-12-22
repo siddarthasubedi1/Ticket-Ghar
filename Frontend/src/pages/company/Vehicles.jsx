@@ -19,7 +19,7 @@ export function Vehicles() {
 
     const create = async (e) => {
         e.preventDefault(); setErr("");
-        try { await api.post("/company/vehicles/", { ...form, total_seats: Number(form.total_seats), seat_columns: Number(form.seat_columns), aisle_after: Number(form.aisle_after) }, { auth: true }); setAdding(false); reload(); }
+        try { await api.post("/company/vehicles/", { ...form, total_seats: Number(form.total_seats), seat_columns: Number(form.seat_columns), aisle_after: Number(form.aisle_after) }, { auth: true }); setAdding(false); window.alert("Request sent to the admin for approval."); }
         catch (e2) { setErr(e2.message); }
     };
     const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });

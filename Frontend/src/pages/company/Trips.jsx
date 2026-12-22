@@ -22,14 +22,14 @@ export function Trips() {
     const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
     const addRoute = async () => {
-        try { const r = await api.post("/company/routes/", newRoute, { auth: true }); setNewRoute({ origin: "", destination: "" }); await routes.reload(); setForm((x) => ({ ...x, route: r.id })); }
+        try { await api.post("/company/routes/", newRoute, { auth: true }); setNewRoute({ origin: "", destination: "" }); window.alert("Route request sent. Request the trip after the admin approves it."); }
         catch (e) { setErr(e.message); }
     };
     const create = async (e) => {
         e.preventDefault(); setErr("");
         try {
             await api.post("/company/trips/", { ...form, route: Number(form.route), vehicle: Number(form.vehicle), departure_at: new Date(form.departure_at).toISOString(), arrival_at: new Date(form.arrival_at).toISOString() }, { auth: true });
-            setAdding(false); reload();
+            setAdding(false); window.alert("Trip request sent to the admin for approval.");
         } catch (e2) { setErr(e2.message); }
     };
 
