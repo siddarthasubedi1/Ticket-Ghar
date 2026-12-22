@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, fmtDate } from "../../services/api";
+import { api, fmtDate, rows as list_ } from "../../services/api";
 
 export default function ViewDetails({ booking }) {
     const [rows, setRows] = useState(null);
@@ -9,9 +9,11 @@ export default function ViewDetails({ booking }) {
         const path = trip ? `/transport/trips/${trip.id}/` : time_slot ? `/activities/${time_slot.activity_id}/` : `/packages/${departure.package_id}/`;
         try {
             const d = await api.get(path);
+            const c = list_(await api.get("/providers/public/")).find((p) => p.name === d.operator);
             const stops = (list) => list?.map((s) => `${s.name} (${fmtDate(s.at, { timeStyle: "short" })})`).join(", ");
             setRows([
                 ["Operator", d.operator], ["Vehicle", d.vehicle_details && `${d.vehicle_type} ${d.vehicle_details.model_name} (${d.vehicle_details.number})`],
+                ["About company", c?.description], ["Address", c?.address], ["Phone", c?.phone], ["Website", c?.website],
                 ["Flight", d.flight_number], ["Arrives", d.arrival_at && fmtDate(d.arrival_at, { dateStyle: "medium", timeStyle: "short" })],
                 ["Facilities", d.facilities?.map((f) => f.name || f).join(", ")], ["Boarding", stops(d.boarding_points)], ["Dropping", stops(d.dropping_points)],
                 ["Location", d.location], ["Duration", d.duration_minutes && `${d.duration_minutes} minutes`], ["Days", d.days],

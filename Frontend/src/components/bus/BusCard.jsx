@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
+import ViewDetails from "../booking/ViewDetails";
 import { fmtDate, money, mediaUrl } from "../../services/api";
 
 export default function BusCard({ trip, basePath = "/buses" }) {
@@ -20,6 +21,7 @@ export default function BusCard({ trip, basePath = "/buses" }) {
                     <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold">{trip.vehicle_type}</span>
                     {(trip.facilities || []).slice(0, 4).map((f) => <span key={f} className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">{f}</span>)}
                 </div>
+                <ViewDetails booking={{ trip }} />
             </div>
             <div className="flex items-center justify-between gap-4 border-t-2 border-dashed border-slate-200 bg-orange-50/60 p-5 sm:w-52 sm:flex-col sm:justify-center sm:border-l-2 sm:border-t-0">
                 <div className="sm:text-center"><p className="text-xs text-slate-500">From</p><p className="text-2xl font-extrabold">{money(trip.fare)}</p></div>

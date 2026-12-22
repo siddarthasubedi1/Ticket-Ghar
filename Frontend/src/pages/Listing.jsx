@@ -2,14 +2,15 @@ import { Link } from "react-router-dom";
 import { api, rows } from "../services/api";
 import useFetch from "../hooks/fetch";
 import { EmptyState, ErrorState, Skeleton } from "../components/ui/kit";
+import ViewDetails from "../components/booking/ViewDetails";
 import ServiceCard from "../components/common/ServiceCard";
 
 export const ActivityListing = ({ type, title, intro, base }) => {
     const { data, loading, error, reload } = useFetch(async () => rows(await api.get(`/activities/?type=${type}`)), [type]);
     return (
         <ListShell title={title} intro={intro} loading={loading} error={error} reload={reload} items={data}
-            render={(a) => <ServiceCard key={a.id} to={`${base}/${a.id}`} image={a.cover} title={a.name} subtitle={a.operator} price={a.price}
-                meta={[a.location, `${a.duration_minutes} min`, a.difficulty]} rating={a.rating_avg} ratingCount={a.rating_count} />} />
+            render={(a) => <div key={a.id}><ServiceCard to={`${base}/${a.id}`} image={a.cover} title={a.name} subtitle={a.operator} price={a.price}
+                meta={[a.location, `${a.duration_minutes} min`, a.difficulty]} rating={a.rating_avg} ratingCount={a.rating_count} /><ViewDetails booking={{ time_slot: { activity_id: a.id } }} /></div>} />
     );
 };
 
@@ -17,8 +18,8 @@ export const PackageListing = () => {
     const { data, loading, error, reload } = useFetch(async () => rows(await api.get("/packages/")), []);
     return (
         <ListShell title="Travel packages" intro="Guided trips with transport, stays and itineraries sorted for you." loading={loading} error={error} reload={reload} items={data}
-            render={(p) => <ServiceCard key={p.id} to={`/travel/${p.id}`} image={p.cover} title={p.title} subtitle={p.operator} price={p.price} priceLabel="From"
-                meta={[`${p.days} days`, p.difficulty]} rating={p.rating_avg} ratingCount={p.rating_count} />} />
+            render={(p) => <div key={p.id}><ServiceCard to={`/travel/${p.id}`} image={p.cover} title={p.title} subtitle={p.operator} price={p.price} priceLabel="From"
+                meta={[`${p.days} days`, p.difficulty]} rating={p.rating_avg} ratingCount={p.rating_count} /><ViewDetails booking={{ departure: { package_id: p.id } }} /></div>} />
     );
 };
 

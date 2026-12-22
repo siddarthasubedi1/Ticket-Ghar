@@ -396,14 +396,7 @@ class ProviderMembershipAdmin(admin.ModelAdmin):
 class ChangeRequestAdmin(admin.ModelAdmin):
     list_display = ("provider", "kind", "data", "status", "created_at")
     list_filter = ("status", "kind", "provider")
-    readonly_fields = (
-        "provider",
-        "requested_by",
-        "kind",
-        "data",
-        "status",
-        "created_at",
-    )
+    readonly_fields = ("provider", "requested_by", "kind", "data", "status", "created_at")
     actions = ("approve", "reject")
 
     def has_add_permission(self, request):

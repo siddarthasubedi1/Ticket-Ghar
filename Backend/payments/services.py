@@ -3,7 +3,6 @@
 verify_payment() is idempotent: callbacks, page reloads and the reconciliation command can all call it
 for the same payment any number of times and the booking is confirmed exactly once.
 """
-
 import logging
 from datetime import timedelta
 from decimal import Decimal
@@ -40,23 +39,13 @@ def initiate_payment(booking, gateway):
     if booking.payments.filter(status=Payment.Status.SUCCESS).exists():
         raise PaymentRejected("This booking is already paid.")
     if gateway == Payment.Gateway.CASH:
-        unpaid = Payment.objects.filter(
-            booking__user=booking.user,
-            gateway=gateway,
-            status=Payment.Status.INITIATED,
-            booking__status=Booking.Status.CONFIRMED,
-        ).count()
+        unpaid = Payment.objects.filter(booking__user=booking.user, gateway=gateway, status=Payment.Status.INITIATED,
+                                        booking__status=Booking.Status.CONFIRMED).count()
         if unpaid >= 3:
-            raise PaymentRejected(
-                "You already have 3 unpaid cash bookings. Please pay those first."
-            )
+            raise PaymentRejected("You already have 3 unpaid cash bookings. Please pay those first.")
     # Abandon older unfinished attempts so only one payment is live.
-    booking.payments.filter(status=Payment.Status.INITIATED).update(
-        status=Payment.Status.CANCELLED, failure_reason="Superseded"
-    )
-    payment = Payment.objects.create(
-        booking=booking, gateway=gateway, amount=booking.total_amount
-    )
+    booking.payments.filter(status=Payment.Status.INITIATED).update(status=Payment.Status.CANCELLED, failure_reason="Superseded")
+    payment = Payment.objects.create(booking=booking, gateway=gateway, amount=booking.total_amount)
     if gateway == Payment.Gateway.CASH:
         confirm_booking(booking.pk)  # seats are booked now; money is collected later
         redirect = None
@@ -72,13 +61,8 @@ def initiate_payment(booking, gateway):
 
 
 def _transition(payment, new_status):
-    if (
-        new_status != payment.status
-        and new_status not in Payment.TRANSITIONS[payment.status]
-    ):
-        raise PaymentRejected(
-            f"Illegal payment transition {payment.status} -> {new_status}"
-        )
+    if new_status != payment.status and new_status not in Payment.TRANSITIONS[payment.status]:
+        raise PaymentRejected(f"Illegal payment transition {payment.status} -> {new_status}")
     payment.status = new_status
 
 
@@ -94,24 +78,17 @@ def _apply_success(payment, tx_id, response):
     if outcome == "needs_refund":
         # Paid after the hold was lost and the seats/capacity are gone: refund in full, never keep the money.
         Refund.objects.get_or_create(
-            payment=payment,
-            reason="Seats were no longer available when payment arrived",
+            payment=payment, reason="Seats were no longer available when payment arrived",
             defaults={"amount": payment.amount, "percent": 100},
         )
-        log.warning(
-            "payment %s succeeded but booking %s could not be confirmed; refund raised",
-            payment.reference,
-            booking.code,
-        )
+        log.warning("payment %s succeeded but booking %s could not be confirmed; refund raised", payment.reference, booking.code)
     return outcome
 
 
 @transaction.atomic
 def verify_payment(payment_id, *, esewa_data=None):
     """Verify with the gateway and update state. Returns (payment, outcome)."""
-    payment = (
-        Payment.objects.select_for_update().select_related("booking").get(pk=payment_id)
-    )
+    payment = Payment.objects.select_for_update().select_related("booking").get(pk=payment_id)
     if payment.status == Payment.Status.SUCCESS:
         return payment, "already_confirmed"
     if payment.status == Payment.Status.REFUNDED:
@@ -119,9 +96,7 @@ def verify_payment(payment_id, *, esewa_data=None):
 
     if payment.gateway == Payment.Gateway.ESEWA:
         if esewa_data:
-            cb = gateways.esewa_decode_callback(
-                esewa_data
-            )  # signature gate; decision below uses the status API
+            cb = gateways.esewa_decode_callback(esewa_data)  # signature gate; decision below uses the status API
             if cb.get("transaction_uuid") != payment.reference:
                 raise PaymentRejected("Callback does not match this payment.")
         res = gateways.esewa_status(payment)
@@ -138,23 +113,13 @@ def verify_payment(payment_id, *, esewa_data=None):
                 payment.verification_response = res
                 payment.save()
                 return payment, "failed"
-            return payment, _apply_success(
-                payment,
-                str(
-                    res.get("ref_id")
-                    or (cb.get("transaction_code") if esewa_data else "")
-                    or ""
-                ),
-                res,
-            )
+            return payment, _apply_success(payment, str(res.get("ref_id") or (cb.get("transaction_code") if esewa_data else "") or ""), res)
         if status == "CANCELED":
             _transition(payment, Payment.Status.CANCELLED)
             payment.verification_response = res
             payment.save()
             return payment, "cancelled"
-        return _maybe_give_up(
-            payment, res
-        )  # PENDING / AMBIGUOUS / NOT_FOUND: not paid (yet)
+        return _maybe_give_up(payment, res)  # PENDING / AMBIGUOUS / NOT_FOUND: not paid (yet)
 
     # Khalti
     if not payment.gateway_ref:
@@ -162,27 +127,16 @@ def verify_payment(payment_id, *, esewa_data=None):
     res = gateways.khalti_lookup(payment.gateway_ref)
     status = res.get("status")
     if status == "Completed":
-        paid_ok = int(res.get("total_amount", 0)) == int(
-            (payment.amount * 100).to_integral_value()
-        )
+        paid_ok = int(res.get("total_amount", 0)) == int((payment.amount * 100).to_integral_value())
         if not paid_ok:
             payment.failure_reason = "Gateway amount mismatch"
             _transition(payment, Payment.Status.FAILED)
             payment.verification_response = res
             payment.save()
             return payment, "failed"
-        return payment, _apply_success(
-            payment, str(res.get("transaction_id") or ""), res
-        )
+        return payment, _apply_success(payment, str(res.get("transaction_id") or ""), res)
     if status in ("User canceled", "Expired"):
-        _transition(
-            payment,
-            (
-                Payment.Status.CANCELLED
-                if status == "User canceled"
-                else Payment.Status.FAILED
-            ),
-        )
+        _transition(payment, Payment.Status.CANCELLED if status == "User canceled" else Payment.Status.FAILED)
         payment.failure_reason = status
         payment.verification_response = res
         payment.save()
@@ -207,10 +161,7 @@ def _maybe_give_up(payment, response):
 def reconcile_pending(limit=200):
     """Re-verify INITIATED payments (e.g. customer paid but closed the browser). Returns a summary dict."""
     summary = {}
-    qs = Payment.objects.filter(
-        status=Payment.Status.INITIATED,
-        created_at__lt=timezone.now() - timedelta(minutes=2),
-    ).exclude(gateway=Payment.Gateway.CASH)
+    qs = Payment.objects.filter(status=Payment.Status.INITIATED, created_at__lt=timezone.now() - timedelta(minutes=2)).exclude(gateway=Payment.Gateway.CASH)
     for pid in qs.order_by("created_at").values_list("id", flat=True)[:limit]:
         try:
             _, outcome = verify_payment(pid)

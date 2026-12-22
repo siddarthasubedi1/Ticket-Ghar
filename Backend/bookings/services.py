@@ -6,6 +6,7 @@ Booking states:  PENDING -> CONFIRMED | CANCELLED | EXPIRED
                  CONFIRMED -> CANCELLED (cancel_booking, with refund per CancellationRule).
 Every transition happens inside a transaction with the booking row locked.
 """
+
 import logging
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -30,7 +31,9 @@ TICKET_SALT = "ticketghar.ticket"
 def ensure_trip_seats(trip):
     """Create one TripSeat per vehicle seat. Returns how many were new."""
     missing = list(trip.vehicle.seats.exclude(trip_seats__trip=trip))
-    TripSeat.objects.bulk_create([TripSeat(trip=trip, seat=s) for s in missing], ignore_conflicts=True)
+    TripSeat.objects.bulk_create(
+        [TripSeat(trip=trip, seat=s) for s in missing], ignore_conflicts=True
+    )
     return len(missing)
 
 
@@ -43,17 +46,22 @@ def free_seats(booking_ids):
 def release_capacity(booking):
     """Give activity-slot / package-departure capacity back (booking row must be locked by caller)."""
     if booking.time_slot_id:
-        TimeSlot.objects.filter(pk=booking.time_slot_id).update(booked_count=F("booked_count") - booking.quantity)
+        TimeSlot.objects.filter(pk=booking.time_slot_id).update(
+            booked_count=F("booked_count") - booking.quantity
+        )
     elif booking.departure_id:
-        Departure.objects.filter(pk=booking.departure_id).update(booked_count=F("booked_count") - booking.quantity)
+        Departure.objects.filter(pk=booking.departure_id).update(
+            booked_count=F("booked_count") - booking.quantity
+        )
 
 
 @transaction.atomic
 def release_expired_holds():
     """Expire unpaid bookings whose hold ended; free seats or capacity. Safe to run repeatedly (cron)."""
     bookings = list(
-        Booking.objects.select_for_update()
-        .filter(status=Booking.Status.PENDING, expires_at__lte=timezone.now())
+        Booking.objects.select_for_update().filter(
+            status=Booking.Status.PENDING, expires_at__lte=timezone.now()
+        )
     )
     for b in bookings:
         if b.trip_id:
@@ -75,15 +83,28 @@ def lock_capacity(model, pk):
 
 
 @transaction.atomic
-def hold_capacity(user, *, time_slot=None, departure=None, quantity, passengers, contact_email="", contact_phone=""):
+def hold_capacity(
+    user,
+    *,
+    time_slot=None,
+    departure=None,
+    quantity,
+    passengers,
+    contact_email="",
+    contact_phone="",
+):
     """Reserve `quantity` places on an activity slot or package departure (no numbered seats)."""
     release_expired_holds()
-    target = lock_capacity(TimeSlot, time_slot.pk) if time_slot else lock_capacity(Departure, departure.pk)
+    target = (
+        lock_capacity(TimeSlot, time_slot.pk)
+        if time_slot
+        else lock_capacity(Departure, departure.pk)
+    )
     if target.capacity - target.booked_count < quantity:
         remaining = max(target.capacity - target.booked_count, 0)
         raise ValueError(f"Only {remaining} place(s) left for this date.")
     expires_at = hold_expiry()
-    unit = (time_slot.activity.price if time_slot else departure.package.price)
+    unit = time_slot.activity.price if time_slot else departure.package.price
     booking = Booking.objects.create(
         user=user,
         time_slot=time_slot,
@@ -94,14 +115,18 @@ def hold_capacity(user, *, time_slot=None, departure=None, quantity, passengers,
         contact_email=contact_email or user.email,
         contact_phone=contact_phone or user.phone,
     )
-    type(target).objects.filter(pk=target.pk).update(booked_count=F("booked_count") + quantity)
+    type(target).objects.filter(pk=target.pk).update(
+        booked_count=F("booked_count") + quantity
+    )
     Passenger.objects.bulk_create([Passenger(booking=booking, **p) for p in passengers])
     return booking
 
 
 # ---------------------------------------------------------------- tickets
 def make_ticket_token(booking):
-    return signing.dumps({"c": booking.code}, salt=TICKET_SALT + settings.TICKET_QR_SALT, compress=False)
+    return signing.dumps(
+        {"c": booking.code}, salt=TICKET_SALT + settings.TICKET_QR_SALT, compress=False
+    )
 
 
 def read_ticket_token(token):
@@ -113,18 +138,38 @@ def read_ticket_token(token):
 def _reacquire(booking):
     """Try to take back seats/capacity for a late-paid booking. Returns True on success."""
     if booking.trip_id:
-        seat_ids = list(booking.passengers.exclude(trip_seat=None).values_list("trip_seat_id", flat=True))
-        if not seat_ids or booking.trip.status != "SCHEDULED" or booking.trip.departure_at <= timezone.now():
+        seat_ids = list(
+            booking.passengers.exclude(trip_seat=None).values_list(
+                "trip_seat_id", flat=True
+            )
+        )
+        if (
+            not seat_ids
+            or booking.trip.status != "SCHEDULED"
+            or booking.trip.departure_at <= timezone.now()
+        ):
             return False
-        seats = list(TripSeat.objects.select_for_update().filter(id__in=seat_ids).order_by("id"))
-        if len(seats) != len(seat_ids) or any(s.status != TripSeat.Status.AVAILABLE for s in seats):
+        seats = list(
+            TripSeat.objects.select_for_update().filter(id__in=seat_ids).order_by("id")
+        )
+        if len(seats) != len(seat_ids) or any(
+            s.status != TripSeat.Status.AVAILABLE for s in seats
+        ):
             return False
-        TripSeat.objects.filter(id__in=seat_ids).update(status=TripSeat.Status.HELD, booking=booking)
+        TripSeat.objects.filter(id__in=seat_ids).update(
+            status=TripSeat.Status.HELD, booking=booking
+        )
         return True
-    target = lock_capacity(TimeSlot, booking.time_slot_id) if booking.time_slot_id else lock_capacity(Departure, booking.departure_id)
+    target = (
+        lock_capacity(TimeSlot, booking.time_slot_id)
+        if booking.time_slot_id
+        else lock_capacity(Departure, booking.departure_id)
+    )
     if target.capacity - target.booked_count < booking.quantity:
         return False
-    type(target).objects.filter(pk=target.pk).update(booked_count=F("booked_count") + booking.quantity)
+    type(target).objects.filter(pk=target.pk).update(
+        booked_count=F("booked_count") + booking.quantity
+    )
     return True
 
 
@@ -134,7 +179,11 @@ def confirm_booking(booking_id):
 
     Returns (booking, outcome) where outcome is 'confirmed', 'already_confirmed' or 'needs_refund'.
     """
-    booking = Booking.objects.select_for_update().select_related("trip__vehicle", "user").get(pk=booking_id)
+    booking = (
+        Booking.objects.select_for_update(of=("self",))
+        .select_related("trip__vehicle", "user")
+        .get(pk=booking_id)
+    )
     if booking.status == Booking.Status.CONFIRMED:
         return booking, "already_confirmed"
     if booking.status in (Booking.Status.EXPIRED, Booking.Status.CANCELLED):
@@ -144,14 +193,24 @@ def confirm_booking(booking_id):
     if booking.trip_id:
         held = TripSeat.objects.select_for_update().filter(booking=booking)
         expected = booking.passengers.exclude(trip_seat=None).count()
-        if held.count() != expected or any(s.status not in (TripSeat.Status.HELD, TripSeat.Status.BOOKED) for s in held):
+        if held.count() != expected or any(
+            s.status not in (TripSeat.Status.HELD, TripSeat.Status.BOOKED) for s in held
+        ):
             return booking, "needs_refund"
         held.update(status=TripSeat.Status.BOOKED, held_until=None)
     booking.status = Booking.Status.CONFIRMED
     booking.confirmed_at = timezone.now()
     booking.expires_at = None
     booking.cancel_reason = ""
-    booking.save(update_fields=["status", "confirmed_at", "expires_at", "cancel_reason", "updated_at"])
+    booking.save(
+        update_fields=[
+            "status",
+            "confirmed_at",
+            "expires_at",
+            "cancel_reason",
+            "updated_at",
+        ]
+    )
     return booking, "confirmed"
 
 
@@ -161,7 +220,9 @@ def departure_time(booking):
         return booking.trip.departure_at
     if booking.time_slot_id:
         return booking.time_slot.starts_at
-    return timezone.make_aware(datetime.combine(booking.departure.start_date, time(0, 0)))
+    return timezone.make_aware(
+        datetime.combine(booking.departure.start_date, time(0, 0))
+    )
 
 
 def refund_percent_for(booking, now=None):
@@ -184,7 +245,11 @@ def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
     """
     from payments.models import Payment, Refund
 
-    booking = Booking.objects.select_for_update().select_related("trip__vehicle__provider").get(pk=booking.pk)
+    booking = (
+        Booking.objects.select_for_update(of=("self",))
+        .select_related("trip__vehicle__provider")
+        .get(pk=booking.pk)
+    )
     if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
         raise ValueError("This booking can't be cancelled.")
     was_confirmed = booking.status == Booking.Status.CONFIRMED
@@ -194,7 +259,9 @@ def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
     booking.status = Booking.Status.CANCELLED
     booking.cancelled_at = timezone.now()
     booking.cancel_reason = reason[:255]
-    booking.save(update_fields=["status", "cancelled_at", "cancel_reason", "updated_at"])
+    booking.save(
+        update_fields=["status", "cancelled_at", "cancel_reason", "updated_at"]
+    )
     if booking.trip_id:
         free_seats([booking.id])
     else:
@@ -208,8 +275,14 @@ def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
             .first()
         )
         if payment and percent > 0:
-            amount = (payment.amount * percent / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            amount = (payment.amount * percent / Decimal(100)).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
             refund = Refund.objects.create(
-                payment=payment, amount=amount, percent=percent, reason=reason, requested_by=by
+                payment=payment,
+                amount=amount,
+                percent=percent,
+                reason=reason,
+                requested_by=by,
             )
     return refund

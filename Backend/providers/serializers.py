@@ -51,5 +51,5 @@ class PublicProviderSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ServiceProvider
-        fields = ["id", "name", "provider_type", "description", "logo", "amenities", "other_amenity_details"]
+        fields = ["id", "name", "provider_type", "description", "logo", "amenities", "other_amenity_details", "address", "phone", "website"]
         read_only_fields = fields
