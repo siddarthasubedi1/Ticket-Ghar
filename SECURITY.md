@@ -1,33 +1,11 @@
-# Security Policy
+# Security reporting
 
-Ticket Ghar handles accounts, bookings and payments, so we take security seriously.
+Please report suspected security issues privately rather than opening a public issue.
 
-## Supported versions
+Use [GitHub private vulnerability reporting](https://github.com/siddarthasubedi1/Ticket-Ghar/security/advisories/new) if enabled, or email the maintainer at siddarthasubedi1@gmail.com with the subject `Ticket Ghar security`.
 
-Only the latest release on `main` receives security fixes.
+Include a concise description, affected version or component, impact and a safe way to reproduce the issue. Do not include real customer data, credentials or payment details.
 
-## Reporting a vulnerability
+The latest version on `main` is the supported development version. Response times depend on maintainer availability. Please allow time for investigation before public disclosure.
 
-**Please do not open a public issue.** Instead:
-
-1. Use GitHub's **[Report a vulnerability](https://github.com/siddarthasubedi1/Ticket-Ghar/security/advisories/new)** (private advisory), or
-2. Email **siddarthasubedi1@gmail.com** with the subject `Ticket Ghar security`.
-
-Include what you found, steps to reproduce, the affected endpoint or file, and the impact.
-
-You can expect an acknowledgement within **72 hours** and a status update within **7 days**.
-Please give us reasonable time to fix the issue before public disclosure.
-
-## Scope
-
-In scope: authentication and authorization, booking and seat-hold logic, payment verification
-(eSewa/Khalti), file uploads and private documents, injection and XSS issues.
-
-Out of scope: social engineering, denial-of-service through brute volume, issues in third-party
-services, and missing best-practice headers with no demonstrable impact.
-
-## Guidance for contributors and deployers
-
-- Never commit `.env` files, keys or credentials. If a secret is ever pushed, **rotate it immediately**; deleting the commit is not enough.
-- Run production with `DEBUG=False`, a 50+ character `SECRET_KEY`, HTTPS and `PAYMENT_SANDBOX=False` only with live credentials.
-- Keep dependencies current (Dependabot is enabled).
+This policy is a reporting channel, not a guarantee of security or a production readiness assessment.
