@@ -45,6 +45,17 @@ export default function SearchTabs({ only, initial = {} }) {
                 ) : (
                     <p className="text-slate-600 sm:col-span-2 lg:col-span-3">Browse available {current.label.toLowerCase()} and pick a date and time on the next page.</p>
                 )}
+                {current.route && (
+                    <div className="order-last flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                        <button type="button" className="chip" onClick={() => setForm({ ...form, from: form.to, to: form.from })}>⇅ Swap cities</button>
+                        {[["Today", 0], ["Tomorrow", 1]].map(([label, days]) => {
+                            const d = new Date();
+                            d.setDate(d.getDate() + days);
+                            const value = d.toLocaleDateString("en-CA");
+                            return <button key={label} type="button" className="chip" aria-pressed={form.date === value} onClick={() => setForm({ ...form, date: value })}>{label}</button>;
+                        })}
+                    </div>
+                )}
                 <button className="btn">{current.route ? `Search ${current.label.toLowerCase()}` : `Browse ${current.label.toLowerCase()}`}</button>
             </form>
         </div>

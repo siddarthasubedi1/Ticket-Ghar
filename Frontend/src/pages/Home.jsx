@@ -7,7 +7,7 @@ import { Skeleton } from "../components/ui/kit";
 import useFetch from "../hooks/fetch";
 import { api, mediaUrl, rows } from "../services/api";
 
-const hero = { backgroundImage: "linear-gradient(rgba(20,35,61,.55), rgba(20,35,61,.88)), url('/images/hero.jpg'), linear-gradient(135deg,#14233d,#1f4b6e 60%,#f97316 140%)", backgroundSize: "cover", backgroundPosition: "center" };
+const hero = { backgroundImage: "linear-gradient(rgba(20,35,61,.2), rgba(20,35,61,.75)), url('/images/hero.jpg'), url('/images/scene.svg'), linear-gradient(135deg,#14233d,#1f4b6e 60%,#f97316 140%)", backgroundSize: "cover", backgroundPosition: "center" };
 
 const CATS = [["/buses", "Bus tickets", "Comfortable routes across Nepal", Bus], ["/flights", "Flights", "Domestic flights to the hills", Plane],
     ["/cable-car", "Cable cars", "Scenic rides to temples & peaks", TramFront], ["/paragliding", "Adventure", "Paragliding & more", Mountain], ["/travel", "Packages", "Guided multi-day trips", MapIcon]];

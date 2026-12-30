@@ -5,7 +5,7 @@ import RegisterForm from "../../components/register/RegisterForm"; // adjust to 
 
 export default function Register() {
     return (
-        <div className="flex min-h-screen items-center justify-center bg-[#f9f6f1] px-4 py-10">
+        <div className="auth-wrap flex min-h-screen items-center justify-center bg-[#f9f6f1] px-4 py-10">
             <div className="grid w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl md:grid-cols-2">
 
                 {/* Left panel */}

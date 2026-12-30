@@ -5,6 +5,7 @@ import { GuestOnly, RequireAuth } from "./components/auth/Guards";
 import { PageLoader } from "./components/ui/kit";
 import Footer from "./components/common/Footer";
 import Navbar from "./components/common/Navbar";
+import AppExtras, { PageFade } from "./components/common/AppExtras";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import Buses from "./pages/Buses";
@@ -42,10 +43,11 @@ const Reviews = lazy(() => import("./pages/company/More").then((m) => ({ default
 const CompanyProfile = lazy(() => import("./pages/company/More").then((m) => ({ default: m.CompanyProfile })));
 
 const PublicLayout = () => (
-    <div className="flex min-h-screen flex-col bg-soft font-sans">
+    <div className="public-shell flex min-h-screen flex-col font-sans">
         <Navbar />
-        <main className="flex-1"><Outlet /></main>
+        <main className="flex-1"><PageFade><Outlet /></PageFade></main>
         <Footer />
+        <AppExtras />
     </div>
 );
 
