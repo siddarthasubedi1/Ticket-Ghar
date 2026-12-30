@@ -709,3 +709,55 @@ main header.relative:has(.hero-trip) {
 .auth-art {
   background-image: linear-gradient(rgb(15 23 42 / .45), rgb(15 23 42 / .45)), url("/images/auth.jpg"), url("/images/scene.svg");
 }
+/* TicketGhar visual refresh — layered on the existing component system. */
+:root { --tg-ink: #14233d; --tg-orange: #f97316; --tg-teal: #0f766e; --tg-line: #e7edf3; }
+body { background: #f6f8fb; color: var(--tg-ink); }
+::selection { background: #fed7aa; color: #14233d; }
+
+header.sticky { border-top: 0; border-bottom: 1px solid rgb(226 232 240 / .8); background: rgb(255 255 255 / .88); box-shadow: 0 8px 32px -26px rgb(20 35 61 / .65); backdrop-filter: blur(18px); }
+header.sticky nav { height: 5rem; max-width: 80rem; }
+header.sticky nav > a:first-child span:first-child { border-radius: 13px; box-shadow: 0 7px 18px -9px rgb(249 115 22 / .9); }
+header.sticky nav > a:first-child span:last-child { letter-spacing: -.055em; }
+header.sticky nav a { transition: color .2s ease, background .2s ease, transform .2s ease; }
+header.sticky nav a:hover { transform: translateY(-1px); }
+
+.page { max-width: 80rem; padding-top: 2.25rem; padding-bottom: 3.5rem; }
+.page > section, .page > header + section { scroll-margin-top: 6rem; }
+.service-hero { min-height: 17rem; isolation: isolate; }
+.service-hero > div[style*="background-image"] { transform: scale(1.01); transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.service-hero:hover > div[style*="background-image"] { transform: scale(1.045); }
+.service-hero h1 { text-wrap: balance; text-shadow: 0 3px 24px rgb(0 0 0 / .18); }
+.service-hero .field { border-color: #dbe3ec; background: #fbfcfe; }
+.service-hero .field:focus { background: white; }
+
+main section:not(.service-hero) h2 { letter-spacing: -.045em; }
+main .card, main article { border-top: 0; }
+main article:hover { transform: translateY(-3px); }
+.service-card { border: 1px solid rgb(226 232 240 / .8); }
+.service-card__media { isolation: isolate; }
+.service-card:focus-visible { outline: 3px solid #fdba74; outline-offset: 4px; }
+
+.tile { border-radius: 1.5rem; box-shadow: 0 18px 38px -25px rgb(15 23 42 / .8); }
+.tile::after { content: ""; position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / .2); border-radius: inherit; pointer-events: none; }
+.tile p:last-child { max-height: 5rem; opacity: 1; }
+
+.field { border-radius: .9rem; transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+.btn, .btn-navy, .btn-outline { border-radius: .9rem; font-weight: 800; letter-spacing: -.01em; }
+.btn { box-shadow: 0 8px 20px -14px rgb(194 65 12 / .8); }
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 13px 25px -14px rgb(194 65 12 / .8); }
+.chip { border-color: #dbe3ec; padding: .6rem 1rem; }
+.chip:hover { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+.chip[aria-pressed="true"] { background: #14233d; color: white; border-color: #14233d; }
+
+/* More restrained, consistent entrance motion. */
+@keyframes tg-fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.page-enter { animation: tg-fade-up .42s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .service-hero:hover > div[style*="background-image"] { animation: none; transform: none; }
+}
+@media (max-width: 640px) {
+  .page { padding-top: 1.25rem; padding-bottom: 2.5rem; }
+  .service-hero { border-radius: 1.4rem; min-height: 14rem; }
+  .service-hero h1 { font-size: clamp(2rem, 9vw, 3rem); }
+  .service-card__media { height: 12rem; }
+}

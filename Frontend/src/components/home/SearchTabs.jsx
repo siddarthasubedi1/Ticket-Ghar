@@ -26,10 +26,10 @@ export default function SearchTabs({ only, initial = {} }) {
     return (
         <div>
             {tabs.length > 1 && (
-                <div role="tablist" aria-label="Choose a service" className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+                <div role="tablist" aria-label="Choose a service" className="mb-5 flex gap-1 overflow-x-auto rounded-2xl bg-slate-100/90 p-1.5">
                     {tabs.map(({ id, label, icon: Icon }) => (
                         <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)}
-                            className={`flex min-w-fit flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition ${tab === id ? "bg-white text-navy shadow" : "text-slate-600 hover:text-navy"}`}>
+                            className={`flex min-w-fit flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition duration-200 ${tab === id ? "bg-white text-navy shadow-sm ring-1 ring-slate-200/80" : "text-slate-500 hover:bg-white/60 hover:text-navy"}`}>
                             <Icon className="h-4 w-4" aria-hidden="true" />{label}
                         </button>
                     ))}
