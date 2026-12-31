@@ -39,6 +39,8 @@ Customer registration, login, token refresh, logout, profile, password change an
 
 `me/`, `overview/`, `vehicles/`, `routes/`, `trips/`, `activities/`, `packages/`, `capacity/`, `requests/`, `bookings/`, `customers/`, `revenue/`, `reviews/`, `profile/`.
 
+`PATCH /company/trips/<id>/` with `{"status": "CANCELLED"}` cancels the trip and its bookings with full refunds. It cannot be reopened, and booked trips cannot change times. Invalid date or ID filters return 400.
+
 Detail routes include `vehicles/<id>/`, `trips/<id>/`, `trips/<id>/seats/` and `bookings/<code>/`. Photo routes are defined in `Backend/dashboard/urls.py`.
 
 Authenticated API calls use a bearer access token. Company selection and permissions depend on the authenticated membership. Consult the view and serializer before sending requests.

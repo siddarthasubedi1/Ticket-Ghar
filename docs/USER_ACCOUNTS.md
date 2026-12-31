@@ -88,7 +88,7 @@ Editing the **company profile** is limited to the Owner.
 
 **Create**
 
-- Open <http://localhost:5173/register> and fill in email, first and last name, phone (optional), gender (optional), password, confirm password and accept the terms.
+- Open <http://localhost:5173/register> and fill in email, first and last name, phone (optional), password, confirm password and accept the terms.
 - Registration logs you in immediately.
 
 **Log in**: <http://localhost:5173/login> → you land on the home page.
@@ -97,8 +97,8 @@ Editing the **company profile** is limited to the Owner.
 
 - Search and book buses, flights, cable cars, paragliding and packages (searching works without an account)
 - **My bookings** (`/booking`): see all bookings, open one to view its digital QR ticket or cancel
-- **Checkout** (`/checkout/<code>`): pay with eSewa or Khalti before the hold expires (10 minutes by default)
-- **Profile** (`/profile`): update personal details; change password at `/change-password`
+- **Checkout** (`/checkout/<code>`): pay with eSewa, Khalti or cash before the hold expires (10 minutes by default)
+- **Profile** (`/profile`): update personal details, including gender; change password at `/change-password`
 - Reset a forgotten password at `/forgot-password` (the email prints in the backend terminal in development)
 
 ---

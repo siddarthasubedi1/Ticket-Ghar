@@ -32,6 +32,7 @@
 - **Holds expire.** Unpaid bookings expire after `SEAT_HOLD_MINUTES`; `release_expired_holds` and `reconcile_payments` clean up.
 - **Never trust the browser for payment.** The backend verifies with the gateway (eSewa callbacks are HMAC-signed) before confirming.
 - **Backend is the source of truth for roles.** The frontend only hides UI; every endpoint enforces permissions.
+- **Money safety.** Duplicate and late payments raise refund requests; cancelled bookings are never revived. Cancelled trips refund in full (`cancel_trip_bookings`).
 - **Token safety.** Short access tokens, rotating and blacklisted refresh tokens, revoked on password change.
 - **Private files.** Provider documents are stored outside public media (`PRIVATE_MEDIA_ROOT`) and served via `/files/`.
 
