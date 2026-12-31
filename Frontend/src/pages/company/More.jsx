@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, fmtDate, money } from "../../services/api";
+import { api, fmtDate, mediaUrl, money } from "../../services/api";
 import useFetch from "../../hooks/fetch";
 import { Badge, EmptyState, ErrorState, Skeleton } from "../../components/ui/kit";
 import { Table, canWrite, useCompany } from "../../components/company/hooks";
@@ -67,6 +67,16 @@ export function CompanyProfile() {
         try { await api.patch("/company/profile/", { email, phone, address, website, tagline, description, operating_locations }, { auth: true }); setMsg({ ok: "Profile saved.", err: "" }); }
         catch (er) { setMsg({ ok: "", err: er.message }); }
     };
+    const upload = (field) => async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const body = new FormData();
+        body.append(field, file);
+        e.target.value = "";
+        setMsg({ ok: "", err: "" });
+        try { await api.patch("/company/profile/", body, { auth: true, form: true }); setForm(null); res.reload(); setMsg({ ok: "Image saved.", err: "" }); }
+        catch (er) { setMsg({ ok: "", err: er.message }); }
+    };
     return (
         <>
             <h1 className="text-2xl font-extrabold">Company profile</h1>
@@ -75,6 +85,9 @@ export function CompanyProfile() {
                     {msg.ok && <p role="status" className="rounded-xl bg-emerald-100 px-4 py-3 text-sm text-emerald-800 sm:col-span-2">{msg.ok}</p>}
                     {msg.err && <p role="alert" className="rounded-xl bg-red-100 px-4 py-3 text-sm text-red-700 sm:col-span-2">{msg.err}</p>}
                     <div className="sm:col-span-2 flex flex-wrap items-center gap-3"><b className="text-lg">{p.name}</b><Badge status={p.status} />{p.is_verified && <Badge status="APPROVED">Verified</Badge>}<span className="text-sm text-slate-500">Reg. {p.registration_number}</span></div>
+                    {owner && [["logo", "Logo"], ["cover_image", "Cover image"]].map(([k, l]) => (
+                        <div key={k}><label className="label">{l}<input type="file" accept="image/*" className="mt-1 block w-full text-sm font-normal" onChange={upload(k)} /></label>
+                            {res.data?.[k] && <img src={mediaUrl(res.data[k])} alt={`Current ${l.toLowerCase()}`} className="mt-2 h-20 rounded-lg border border-line object-contain" />}</div>))}
                     {[["email", "Email"], ["phone", "Phone"], ["address", "Address"], ["website", "Website"], ["tagline", "Tagline"]].map(([k, l]) => <label key={k} className="label">{l}<input className="field mt-1" disabled={!owner} value={p[k] || ""} onChange={set(k)} /></label>)}
                     <label className="label sm:col-span-2">Operating locations<textarea className="field mt-1 h-20 py-2" disabled={!owner} value={p.operating_locations || ""} onChange={set("operating_locations")} /></label>
                     <label className="label sm:col-span-2">Description<textarea className="field mt-1 h-28 py-2" disabled={!owner} value={p.description || ""} onChange={set("description")} /></label>

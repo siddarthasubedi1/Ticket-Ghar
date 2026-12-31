@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import useEffects from "./useEffects";
 import { ArrowUp, Bus, Home, Plane, Ticket, UserRound } from "lucide-react";
 
 const TABS = [["/", "Home", Home], ["/buses", "Buses", Bus], ["/flights", "Flights", Plane], ["/booking", "Bookings", Ticket], ["/profile", "Profile", UserRound]];
@@ -8,7 +7,6 @@ const TABS = [["/", "Home", Home], ["/buses", "Buses", Bus], ["/flights", "Fligh
 export default function AppExtras() {
     const { pathname } = useLocation();
     const [scrolled, setScrolled] = useState(false);
-    useEffects();
     useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [pathname]);
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 600);
@@ -27,5 +25,5 @@ export default function AppExtras() {
 
 export function PageFade({ children }) {
     const { pathname } = useLocation();
-    return <div key={pathname} className="page-enter">{children}</div>;
+    return <div key={pathname}>{children}</div>;
 }

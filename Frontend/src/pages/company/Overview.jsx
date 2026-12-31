@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Bus, CalendarClock, CircleDollarSign, Ticket, Users2, Armchair } from "lucide-react";
-import { api, money } from "../../services/api";
+import { api, fmtDate, money, rows } from "../../services/api";
 import useFetch from "../../hooks/fetch";
-import { ErrorState, Skeleton, StatCard } from "../../components/ui/kit";
+import { Badge, ErrorState, Skeleton, StatCard } from "../../components/ui/kit";
 
 function Bars({ data }) {
     if (!data.length) return <p className="py-10 text-center text-sm text-slate-500">No payments in this period yet.</p>;
@@ -20,6 +21,7 @@ function Bars({ data }) {
 export default function Overview() {
     const [period, setPeriod] = useState("30d");
     const { data: o, loading, error, reload } = useFetch(() => api.get(`/company/overview/?period=${period}`, { auth: true }), [period]);
+    const recent = useFetch(async () => rows(await api.get("/company/bookings/?page_size=5", { auth: true })), []);
     return (
         <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -40,6 +42,15 @@ export default function Overview() {
                             <StatCard icon={CircleDollarSign} label="Net revenue" value={money(o.revenue.net)} hint={`${money(o.revenue.gross)} paid − ${money(o.revenue.refunded)} refunds`} />
                         </div>
                         <section className="card"><h2 className="text-lg font-extrabold">Daily revenue</h2><Bars data={o.daily} /></section>
+                        <section className="card">
+                            <div className="flex items-baseline justify-between gap-3"><h2 className="text-lg font-extrabold">Recent bookings</h2><Link to="/company/bookings" className="text-sm font-bold text-brand-dark hover:underline">See all</Link></div>
+                            {recent.loading ? <Skeleton className="mt-3 h-24" /> : recent.error ? <p className="notice-error mt-3">{recent.error}</p> : !recent.data?.length ? <p className="py-6 text-center text-sm text-slate-500">No bookings yet.</p> : (
+                                <ul className="mt-2 divide-y divide-line text-sm">{recent.data.map((b) => (
+                                    <li key={b.code} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                        <div><p className="font-bold">{b.customer.name}</p><p className="text-slate-500">{b.service}, booked {fmtDate(b.created_at)}</p></div>
+                                        <div className="flex items-center gap-3"><span className="font-bold">{money(b.total_amount)}</span><Badge status={b.status} /></div>
+                                    </li>))}</ul>)}
+                        </section>
                     </>)}
         </>
     );

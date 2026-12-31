@@ -79,3 +79,11 @@ export const qs = (obj) => new URLSearchParams(Object.entries(obj).filter(([, v]
 export const money = (n) => `Rs. ${Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 export const fmtDate = (iso, o = { dateStyle: "medium" }) => (iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kathmandu", ...o }) : "-");
 export const mediaUrl = (u) => (!u ? null : /^https?:/.test(u) ? u : `${Api_Url}${u}`);
+
+/** "7h 30m" between two ISO timestamps. */
+export const duration = (from, to) => {
+    const minutes = Math.round((new Date(to) - new Date(from)) / 60000);
+    return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+};
+/** Today (or today + n days) as YYYY-MM-DD in Nepal time. */
+export const nepalDate = (days = 0) => new Date(Date.now() + days * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });

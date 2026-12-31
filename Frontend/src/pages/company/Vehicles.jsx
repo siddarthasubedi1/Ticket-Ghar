@@ -15,11 +15,12 @@ export function Vehicles() {
     const [adding, setAdding] = useState(false);
     const [form, setForm] = useState({ number: "", vehicle_type: "", model_name: "", total_seats: 40, seat_columns: 4, aisle_after: 2 });
     const [err, setErr] = useState("");
+    const [sent, setSent] = useState(false);
     const vehicleBased = ["BUS", "FLIGHT"].includes(company.provider_type);
 
     const create = async (e) => {
         e.preventDefault(); setErr("");
-        try { await api.post("/company/vehicles/", { ...form, total_seats: Number(form.total_seats), seat_columns: Number(form.seat_columns), aisle_after: Number(form.aisle_after) }, { auth: true }); setAdding(false); window.alert("Request sent to the admin for approval."); }
+        try { await api.post("/company/vehicles/", { ...form, total_seats: Number(form.total_seats), seat_columns: Number(form.seat_columns), aisle_after: Number(form.aisle_after) }, { auth: true }); setAdding(false); setSent(true); }
         catch (e2) { setErr(e2.message); }
     };
     const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -30,6 +31,7 @@ export function Vehicles() {
                 <h1 className="text-2xl font-extrabold">Vehicles</h1>
                 {canWrite(company) && vehicleBased && <button className="btn btn-sm" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Add vehicle</button>}
             </div>
+            {sent && <p role="status" className="notice-ok">Vehicle request sent to the admin for approval.</p>}
             {!vehicleBased && <p className="card text-sm text-slate-600">Your company offers activities or packages, which are managed under <Link className="font-bold underline" to="/company/capacity">Capacity</Link>.</p>}
             <div className="flex flex-wrap items-end gap-3">
                 <label className="label">Search<input className="field mt-1 h-10" placeholder="Number or model" value={filters.search} onChange={(e) => { setFilters({ ...filters, search: e.target.value }); setPage(1); }} /></label>
@@ -59,7 +61,7 @@ export function Vehicles() {
                         <Field label="Aisle after col."><input className="field mt-1" type="number" min="0" max="9" value={form.aisle_after} onChange={set("aisle_after")} /></Field>
                     </div>
                     <p className="text-xs text-slate-500">Seats are generated from these numbers (e.g. 4 columns, aisle after 2 gives a 2+2 layout).</p>
-                    <button className="btn w-full">Create vehicle</button>
+                    <button className="btn w-full">Send vehicle request</button>
                 </form>
             </Modal>
         </>

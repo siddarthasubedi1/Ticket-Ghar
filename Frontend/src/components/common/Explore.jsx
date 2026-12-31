@@ -1,29 +1,19 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bus, Plane, TramFront, Wind, Map as MapIcon, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
-const THEMES = {
-    bus: [Bus, "from-[#101f38] via-[#173d5b] to-[#b45309]", "/images/bus.jpg", "Across Nepal, comfortably"],
-    flight: [Plane, "from-[#09264c] via-[#075985] to-[#38bdf8]", "/images/flight.jpg", "Your next destination is closer"],
-    cable: [TramFront, "from-[#073b36] via-[#0f766e] to-[#84a98c]", "/images/cablecar.jpg", "Rise above the ordinary"],
-    air: [Wind, "from-[#31205b] via-[#6d28d9] to-[#c084fc]", "/images/adventure.jpg", "Find your next thrill"],
-    trip: [MapIcon, "from-[#14233d] via-[#14532d] to-[#84a98c]", "/images/package.jpg", "Discover more of Nepal"],
-};
+const IMAGES = { bus: "bus", flight: "flight", cable: "cablecar", air: "adventure", trip: "package" };
 
+/** Page header: one photo, a navy wash for contrast, title and an optional search panel. */
 export function PageHero({ theme, title, intro, children }) {
-    const [Icon, colors, image, eyebrow] = THEMES[theme] || THEMES.trip;
     return (
-        <header className={`service-hero service-hero--${theme} relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br ${colors} p-6 text-white shadow-[0_25px_65px_-35px_rgba(15,23,42,.75)] sm:p-10 lg:p-12`} style={{ "--hero-image": `url(${image})` }}>
-            <div className="absolute inset-0 -z-10 bg-cover bg-center opacity-35 mix-blend-screen" style={{ backgroundImage: `url(${image})` }} />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/75 via-slate-950/40 to-slate-950/10" />
-            <div className="pointer-events-none absolute -right-10 -top-16 -z-10 h-72 w-72 rounded-full border border-white/15" />
-            <div className="pointer-events-none absolute -right-2 -top-8 -z-10 h-52 w-52 rounded-full border border-white/10" />
-            <div className="relative max-w-3xl">
-                <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.2em] text-white/90 backdrop-blur-md"><Icon className="h-3.5 w-3.5" />{eyebrow}</p>
-                <h1 className="max-w-2xl text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">{title}</h1>
-                <p className="mt-4 max-w-xl text-sm leading-7 text-white/80 sm:text-base">{intro}</p>
+        <header className="overflow-hidden rounded-2xl border border-line bg-white">
+            <div className="bg-navy bg-cover bg-center px-5 py-10 text-white sm:px-8 sm:py-14"
+                style={{ backgroundImage: `linear-gradient(90deg, rgb(13 24 44 / .9), rgb(13 24 44 / .4)), url(/images/${IMAGES[theme] || "package"}.jpg)` }}>
+                <h1 className="text-3xl font-extrabold sm:text-4xl">{title}</h1>
+                <p className="mt-2 max-w-xl text-slate-200">{intro}</p>
             </div>
-            {children && <div className="relative mt-8 rounded-3xl border border-white/60 bg-white p-4 text-navy shadow-[0_25px_60px_-25px_rgba(0,0,0,.45)] sm:p-6">{children}</div>}
+            {children && <div className="p-4 sm:p-6">{children}</div>}
         </header>
     );
 }
@@ -48,10 +38,10 @@ export function useSort(items, sorters) {
 export function Routes({ base, routes }) {
     return (
         <section>
-            <h2 className="text-2xl font-extrabold">Popular routes</h2>
+            <h2 className="section-title">Popular routes</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {routes.map(([from, to]) => (
-                    <Link key={from + to} to={`${base}?${new URLSearchParams({ from, to })}`} className="lift rounded-2xl bg-white p-4 font-bold ring-1 ring-slate-200">
+                    <Link key={from + to} to={`${base}?${new URLSearchParams({ from, to })}`} className="card card-link py-4 font-bold">
                         {from} to {to}
                     </Link>
                 ))}
@@ -63,11 +53,11 @@ export function Routes({ base, routes }) {
 export function Faq({ items }) {
     return (
         <section>
-            <h2 className="text-2xl font-extrabold">Before you book</h2>
-            <div className="mt-4 divide-y divide-slate-200 rounded-2xl bg-white px-5 ring-1 ring-slate-200">
+            <h2 className="section-title">Before you book</h2>
+            <div className="card mt-4 divide-y divide-line py-0">
                 {items.map(([q, a]) => (
-                    <details key={q} className="faq group py-4">
-                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold">{q}<ChevronDown className="h-4 w-4 shrink-0 transition group-open:rotate-180" aria-hidden="true" /></summary>
+                    <details key={q} className="group py-4">
+                        <summary className="flex list-none items-center justify-between gap-3 font-bold">{q}<ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
                         <p className="mt-2 text-sm text-slate-600">{a}</p>
                     </details>
                 ))}
@@ -76,5 +66,5 @@ export function Faq({ items }) {
     );
 }
 
-export const PAY_FAQ = ["How do I pay?", "Pay with eSewa or Khalti. Your booking is confirmed once the payment is verified."];
-export const TICKET_FAQ = ["Where is my ticket?", "Your QR ticket appears in your account after payment."];
+export const PAY_FAQ = ["How do I pay?", "Pay online with eSewa or Khalti, or choose cash and pay the operator later. Online bookings confirm once the payment is verified."];
+export const TICKET_FAQ = ["Where is my ticket?", "Your QR ticket is under My bookings once the booking is confirmed."];

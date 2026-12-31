@@ -5,11 +5,11 @@ export default function PassengerForm({ seatNumber, value, onChange }) {
 
     return (
         <fieldset className="card grid gap-3 sm:grid-cols-2">
-            <legend className="font-bold">Passenger for seat {seatNumber}</legend>
-            <Input label="Name" required value={value.name || ""} onChange={set("name")} />
+            <legend className="px-1 font-bold">Passenger in seat {seatNumber}</legend>
+            <Input label="Full name" required maxLength={150} autoComplete="name" value={value.name || ""} onChange={set("name")} />
             <Input label="Age" type="number" min="1" max="120" required value={value.age || ""} onChange={set("age")} />
-            <Input label="Phone" type="tel" pattern="9[78][0-9]{8}" required value={value.phone || ""} onChange={set("phone")} />
-            <label className="text-sm font-semibold">Gender
+            <Input label="Mobile number" type="tel" inputMode="numeric" pattern="9[78][0-9]{8}" title="10 digits starting with 97 or 98" placeholder="98XXXXXXXX" required value={value.phone || ""} onChange={set("phone")} />
+            <label className="label">Gender
                 <select required value={value.gender || ""} onChange={set("gender")} className="field mt-1">
                     <option value="">Choose</option>
                     <option value="M">Male</option>

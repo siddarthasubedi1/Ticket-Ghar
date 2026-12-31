@@ -39,10 +39,10 @@ export default function Navbar() {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
     const signOut = async () => { setOpen(false); await logout(); navigate("/"); };
-    const linkClass = ({ isActive }) => `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? "bg-orange-50 text-brand-dark" : "text-slate-700 hover:text-brand-dark"}`;
+    const linkClass = ({ isActive }) => `rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? "bg-soft text-brand-dark" : "text-slate-700 hover:text-brand-dark"}`;
 
     return (
-        <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <header className="sticky top-0 z-50 border-b border-line bg-white">
             <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
                 <Link to="/" onClick={() => setOpen(false)} className="flex items-center gap-2">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-lg font-extrabold text-navy">T</span>

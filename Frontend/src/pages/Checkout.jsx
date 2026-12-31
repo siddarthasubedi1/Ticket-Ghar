@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Clock } from "lucide-react";
 import { api, fmtDate, money } from "../services/api";
 import useFetch from "../hooks/fetch";
 import { ErrorState, PageLoader } from "../components/ui/kit";
+import Steps from "../components/booking/Steps";
 import { BookingSummary } from "../components/booking/BookingSummary";
 
 const GATEWAYS = [["ESEWA", "eSewa", "Pay with your eSewa wallet"], ["KHALTI", "Khalti", "Pay with Khalti wallet or banking"], ["CASH", "Cash in hand", "Book now, pay cash later"]];
@@ -38,7 +39,7 @@ export default function Checkout() {
 
     if (loading) return <PageLoader />;
     if (error) return <div className="page"><ErrorState message={error} onRetry={reload} /></div>;
-    if (booking.status === "CONFIRMED") { navigate(`/booking/${code}`, { replace: true }); return null; }
+    if (booking.status === "CONFIRMED") return <Navigate to={`/booking/${code}`} replace />;
     const expired = booking.status !== "PENDING" || secs === 0;
 
     const pay = async () => {
@@ -52,17 +53,18 @@ export default function Checkout() {
 
     return (
         <div className="page max-w-3xl">
+            <Steps current={1} />
             <h1 className="text-3xl font-extrabold">Review and pay</h1>
             {expired ? (
                 <div role="alert" className="card text-center">
                     <p className="text-lg font-bold">This hold has expired.</p>
-                    <p className="mt-1 text-slate-600">Seats are released after 10 minutes without payment.</p>
+                    <p className="mt-1 text-slate-600">Unpaid places are released when the hold time runs out.</p>
                     <Link to="/" className="btn mt-4">Search again</Link>
                 </div>
             ) : (
                 <>
                     <p role="timer" className="flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
-                        <Clock className="h-4 w-4" aria-hidden="true" />Your seats are held for {String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}
+                        <Clock className="h-4 w-4" aria-hidden="true" />Your booking is held for {String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}
                     </p>
                     <BookingSummary booking={booking} />
                     <fieldset className="card">
@@ -78,7 +80,7 @@ export default function Checkout() {
                     </fieldset>
                     {message && <p role="alert" className="rounded-xl bg-red-100 px-4 py-3 text-sm text-red-700">{message}</p>}
                     <button className="btn w-full" onClick={pay} disabled={busy}>{busy ? "Redirecting to payment..." : gateway === "CASH" ? "Book with cash" : `Pay ${money(booking.total_amount)}`}</button>
-                    <p className="text-center text-xs text-slate-500">You are redirected to the payment provider. Your booking is confirmed only after TicketGhar verifies the payment with them. Hold ends {fmtDate(booking.expires_at, { timeStyle: "short" })}.</p>
+                    <p className="text-center text-xs text-slate-500">{gateway === "CASH" ? "Your booking is confirmed now and you pay the cash later." : "You will go to the payment provider. The booking is confirmed only after TicketGhar verifies the payment."} Hold ends {fmtDate(booking.expires_at, { timeStyle: "short" })}.</p>
                 </>
             )}
         </div>

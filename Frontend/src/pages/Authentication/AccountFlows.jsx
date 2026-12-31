@@ -5,14 +5,15 @@ import { useAuth } from "../../context/AuthContext";
 import { ErrorState, PageLoader } from "../../components/ui/kit";
 import useFetch from "../../hooks/fetch";
 import AuthShell, { Alert } from "./AuthShell";
+import InputField from "../../components/register/InputField";
 
 function PasswordFields({ form, setForm, withOld }) {
     const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
     return (
         <>
-            {withOld && <label className="label">Current (temporary) password<input className="field mt-1" type="password" autoComplete="current-password" required value={form.old_password || ""} onChange={set("old_password")} /></label>}
-            <label className="label">New password<input className="field mt-1" type="password" autoComplete="new-password" minLength={8} required value={form.password || ""} onChange={set("password")} /></label>
-            <label className="label">Confirm new password<input className="field mt-1" type="password" autoComplete="new-password" required value={form.password2 || ""} onChange={set("password2")} /></label>
+            {withOld && <InputField label="Current password" name="old_password" type="password" autoComplete="current-password" value={form.old_password || ""} onChange={set("old_password")} />}
+            <InputField label="New password" name="password" type="password" autoComplete="new-password" minLength={8} value={form.password || ""} onChange={set("password")} />
+            <InputField label="Confirm new password" name="password2" type="password" autoComplete="new-password" value={form.password2 || ""} onChange={set("password2")} />
             <p className="text-xs text-slate-500">At least 8 characters. Avoid common or all-numeric passwords.</p>
         </>
     );

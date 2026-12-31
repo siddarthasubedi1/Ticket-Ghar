@@ -63,7 +63,7 @@ export default function BookingDetail() {
                 {["PENDING", "CONFIRMED"].includes(b.status) && <button className="btn-outline" onClick={() => setConfirming(true)}>Cancel booking</button>}
             </div>
             <Modal open={confirming} title="Cancel this booking?" onClose={() => setConfirming(false)}>
-                <p className="text-sm text-slate-600">{b.status === "CONFIRMED" ? "Your refund depends on how close you are to departure, as set by the operator’s cancellation policy." : "Your held seats will be released."}</p>
+                <p className="text-sm text-slate-600">{b.status === "CONFIRMED" ? "Your refund depends on how close you are to departure, as set by the operator’s cancellation policy." : "Your held places will be released."}</p>
                 <div className="mt-5 flex justify-end gap-3"><button className="btn-outline btn-sm" onClick={() => setConfirming(false)}>Keep booking</button>
                     <button className="btn-navy btn-sm" onClick={cancel} disabled={busy}>{busy ? "Cancelling..." : "Yes, cancel"}</button></div>
             </Modal>

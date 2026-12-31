@@ -33,11 +33,13 @@ export default function PaymentResult() {
     const { outcome, booking_code: code } = result;
     if (outcome === "confirmed" || outcome === "already_confirmed")
         return <Box icon={<CheckCircle2 className="h-14 w-14 text-success" />} title="Payment verified. Booking confirmed!" text={`Your booking ${code} is confirmed. Your digital ticket is ready.`} actions={<Link to={`/booking/${code}`} className="btn">View ticket</Link>} />;
+    if (outcome === "duplicate_refund")
+        return <Box icon={<CheckCircle2 className="h-14 w-14 text-success" />} title="Already paid: refund requested" text="This booking was already paid, so a full refund was requested for this second payment." actions={<Link to={`/booking/${code}`} className="btn">View ticket</Link>} />;
     if (outcome === "needs_refund")
-        return <Box icon={<XCircle className="h-14 w-14 text-danger" />} title="Payment received, but the seats were released" text="Your payment arrived after the hold expired and the seats were taken. A full refund has been requested automatically." actions={<Link to="/booking" className="btn">My bookings</Link>} />;
+        return <Box icon={<XCircle className="h-14 w-14 text-danger" />} title="Payment received, but the booking is no longer open" text="The booking had expired or been cancelled when your payment arrived. A full refund has been requested." actions={<Link to="/booking" className="btn">My bookings</Link>} />;
     if (outcome === "pending" || outcome === "unverified")
         return <Box icon={<Clock className="h-14 w-14 text-amber-500" />} title="Waiting for payment confirmation" text="We haven’t received confirmation from the payment provider yet. This page checks again automatically. If you already paid, your booking will confirm shortly; you can also check My bookings." actions={<Link to="/booking" className="btn-outline">My bookings</Link>} />;
-    return <Box icon={<XCircle className="h-14 w-14 text-danger" />} title={outcome === "cancelled" ? "Payment cancelled" : "Payment not completed"} text="No money was taken for this attempt. You can try again if your hold is still active." actions={<Link to={`/checkout/${code}`} className="btn">Try again</Link>} />;
+    return <Box icon={<XCircle className="h-14 w-14 text-danger" />} title={outcome === "cancelled" ? "Payment cancelled" : "Payment not completed"} text="We have not received a verified payment. If money left your account, contact us with your booking code. You can try again while your hold is active." actions={<Link to={`/checkout/${code}`} className="btn">Try again</Link>} />;
 }
 
 const Box = ({ icon, title, text, actions }) => (

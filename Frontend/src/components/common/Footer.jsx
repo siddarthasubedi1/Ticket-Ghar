@@ -3,12 +3,12 @@ import { Mail, MapPin, ShieldCheck } from "lucide-react";
 
 const col = "grid content-start gap-2 text-sm";
 const Footer = () => (
-    <footer className="mt-12 bg-navy text-slate-300">
+    <footer className="mt-10 bg-navy-deep text-slate-300">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
             <div>
                 <p className="flex items-center gap-2 text-xl font-extrabold text-white"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-navy">T</span>Ticket Ghar</p>
                 <p className="mt-3 text-sm">Buses, flights, cable cars, paragliding and travel packages across Nepal, booked in one place.</p>
-                <p className="mt-3 flex items-center gap-2 text-xs"><ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />Payments verified with eSewa and Khalti</p>
+                <p className="mt-3 flex items-center gap-2 text-xs"><ShieldCheck className="h-4 w-4 text-brand" aria-hidden="true" />Online payments verified with eSewa and Khalti</p>
             </div>
             <nav aria-label="Book" className={col}><p className="font-bold text-white">Book</p>
                 <Link to="/buses" className="hover:text-white">Buses</Link><Link to="/flights" className="hover:text-white">Flights</Link>

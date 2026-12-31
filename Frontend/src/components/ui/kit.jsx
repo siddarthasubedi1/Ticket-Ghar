@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { AlertTriangle, Inbox, Loader2, X } from "lucide-react";
 
-export const Skeleton = ({ className = "h-24" }) => <div aria-hidden="true" className={`skeleton rounded-2xl ${className}`} />;
+export const Skeleton = ({ className = "h-24" }) => <div aria-hidden="true" className={`skeleton rounded-xl ${className}`} />;
 
 export const PageLoader = () => (
     <div role="status" className="flex min-h-[40vh] items-center justify-center text-slate-500">

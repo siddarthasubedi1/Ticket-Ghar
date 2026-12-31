@@ -6,6 +6,8 @@ import { ErrorState, PageLoader } from "../components/ui/kit";
 import useFetch from "../hooks/fetch";
 import { useAuth } from "../context/AuthContext";
 import { getSeats, holdSeats } from "../services/busService";
+import { api, fmtDate, money } from "../services/api";
+import Steps from "../components/booking/Steps";
 
 export default function SeatSelection() {
     const { tripId } = useParams();
@@ -13,6 +15,7 @@ export default function SeatSelection() {
     const navigate = useNavigate();
     const location = useLocation();
     const { data: seats, loading, error, reload } = useFetch(() => getSeats(tripId), [tripId]);
+    const { data: trip } = useFetch(() => api.get(`/transport/trips/${tripId}/`), [tripId]);
     const [selected, setSelected] = useState([]);
     const [people, setPeople] = useState({});
     const [message, setMessage] = useState("");
@@ -32,20 +35,32 @@ export default function SeatSelection() {
         } finally { setSaving(false); }
     };
 
-    if (loading) return <PageLoader />;
+    // Only the first load shows a spinner, so a failed hold keeps its error message on screen.
+    if (loading && !seats) return <PageLoader />;
     if (error) return <div className="page"><ErrorState message={error} onRetry={reload} /></div>;
 
     return (
-        <form onSubmit={submit} className="page max-w-3xl">
+        <form onSubmit={submit} className="page">
+            <Steps current={0} />
             <h1 className="text-3xl font-extrabold">Choose your seats</h1>
-            <p className="text-slate-600">Select up to 6 seats. Seats are held for 10 minutes after you continue.</p>
-            <SeatGrid seats={seats || []} selected={selected} onToggle={toggle} />
-            {selected.map((id) => (
-                <PassengerForm key={id} seatNumber={seats.find((s) => s.id === id)?.seat_number} value={people[id] || {}}
-                    onChange={(value) => setPeople((all) => ({ ...all, [id]: value }))} />
-            ))}
-            {message && <p role="alert" className="rounded-xl bg-red-100 px-4 py-3 text-sm text-red-700">{message}</p>}
-            <button className="btn" disabled={!selected.length || saving}>{saving ? "Holding seats..." : user ? "Continue to payment" : "Sign in to continue"}</button>
+            {trip && <p className="text-slate-600">{trip.operator}: {trip.origin} to {trip.destination}, {fmtDate(trip.departure_at, { dateStyle: "medium", timeStyle: "short" })}</p>}
+            <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+                <div className="space-y-4">
+                    <SeatGrid seats={seats || []} selected={selected} onToggle={toggle} />
+                    {selected.map((id) => (
+                        <PassengerForm key={id} seatNumber={seats.find((s) => s.id === id)?.seat_number} value={people[id] || {}}
+                            onChange={(value) => setPeople((all) => ({ ...all, [id]: value }))} />
+                    ))}
+                </div>
+                <aside className="card space-y-3 lg:sticky lg:top-24" aria-label="Fare summary">
+                    <h2 className="text-lg font-extrabold">Your selection</h2>
+                    <p className="text-sm text-slate-600">{selected.length ? `Seats ${selected.map((id) => seats.find((s) => s.id === id)?.seat_number).join(", ")}` : "Select up to 6 seats."}</p>
+                    {trip && <p className="flex justify-between border-t border-line pt-3 font-extrabold"><span>Total ({selected.length} × {money(trip.fare)})</span><span>{money(trip.fare * selected.length)}</span></p>}
+                    {message && <p role="alert" className="notice-error">{message}</p>}
+                    <button className="btn w-full" disabled={!selected.length || saving}>{saving ? "Holding seats..." : user ? "Continue to payment" : "Sign in to continue"}</button>
+                    <p className="text-xs text-slate-500">Seats are held for a few minutes while you pay. The payment page shows the exact time left.</p>
+                </aside>
+            </div>
         </form>
     );
 }

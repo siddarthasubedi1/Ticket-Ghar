@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bus, Mountain, Plane, TramFront } from "lucide-react";
-import { qs } from "../../services/api";
+import { Bus, Map as MapIcon, Mountain, Plane, TramFront } from "lucide-react";
+import { nepalDate, qs } from "../../services/api";
 
 const TABS = [
     { id: "buses", label: "Buses", icon: Bus, path: "/buses", route: true },
     { id: "flights", label: "Flights", icon: Plane, path: "/flights", route: true },
     { id: "cable", label: "Cable cars", icon: TramFront, path: "/cable-car" },
-    { id: "activities", label: "Activities", icon: Mountain, path: "/paragliding" },
+    { id: "activities", label: "Adventure", icon: Mountain, path: "/paragliding" },
+    { id: "travel", label: "Packages", icon: MapIcon, path: "/travel" },
 ];
 
 export default function SearchTabs({ only, initial = {} }) {
@@ -26,10 +27,10 @@ export default function SearchTabs({ only, initial = {} }) {
     return (
         <div>
             {tabs.length > 1 && (
-                <div role="tablist" aria-label="Choose a service" className="mb-5 flex gap-1 overflow-x-auto rounded-2xl bg-slate-100/90 p-1.5">
+                <div role="tablist" aria-label="Choose a service" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
                     {tabs.map(({ id, label, icon: Icon }) => (
                         <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)}
-                            className={`flex min-w-fit flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold transition duration-200 ${tab === id ? "bg-white text-navy shadow-sm ring-1 ring-slate-200/80" : "text-slate-500 hover:bg-white/60 hover:text-navy"}`}>
+                            className={`-mb-px flex min-w-fit items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold ${tab === id ? "border-brand text-navy" : "border-transparent text-slate-500 hover:text-navy"}`}>
                             <Icon className="h-4 w-4" aria-hidden="true" />{label}
                         </button>
                     ))}
@@ -40,7 +41,7 @@ export default function SearchTabs({ only, initial = {} }) {
                     <>
                         <label className="label">From<input className="field mt-1" placeholder="e.g. Kathmandu" value={form.from} onChange={set("from")} /></label>
                         <label className="label">To<input className="field mt-1" placeholder="e.g. Pokhara" value={form.to} onChange={set("to")} /></label>
-                        <label className="label">Date<input className="field mt-1" type="date" value={form.date} min={new Date().toISOString().slice(0, 10)} onChange={set("date")} /></label>
+                        <label className="label">Date<input className="field mt-1" type="date" value={form.date} min={nepalDate()} onChange={set("date")} /></label>
                     </>
                 ) : (
                     <p className="text-slate-600 sm:col-span-2 lg:col-span-3">Browse available {current.label.toLowerCase()} and pick a date and time on the next page.</p>
@@ -49,9 +50,7 @@ export default function SearchTabs({ only, initial = {} }) {
                     <div className="order-last flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
                         <button type="button" className="chip" onClick={() => setForm({ ...form, from: form.to, to: form.from })}>⇅ Swap cities</button>
                         {[["Today", 0], ["Tomorrow", 1]].map(([label, days]) => {
-                            const d = new Date();
-                            d.setDate(d.getDate() + days);
-                            const value = d.toLocaleDateString("en-CA");
+                            const value = nepalDate(days);
                             return <button key={label} type="button" className="chip" aria-pressed={form.date === value} onClick={() => setForm({ ...form, date: value })}>{label}</button>;
                         })}
                     </div>

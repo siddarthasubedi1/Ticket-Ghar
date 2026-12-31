@@ -14,13 +14,22 @@ export default function Staff() {
         e.preventDefault(); setError(""); setResult(null);
         try { setResult(await api.post("/bookings/verify-ticket/", { token: token.trim() }, { auth: true })); } catch (err) { setError(err.message); }
     };
-    const adminLinks = [["providers/serviceprovider/", "Companies & onboarding"], ["bookings/booking/", "Bookings"], ["payments/payment/", "Payments"], ["payments/refund/", "Refund requests"], ["support/contactmessage/", "Contact messages"]];
+    const groups = [
+        ["Customers and companies", [["accounts/user/", "Customer accounts"], ["providers/serviceprovider/add/", "Add a company"], ["providers/serviceprovider/", "Companies and approvals"], ["providers/providermembership/", "Company members"], ["providers/changerequest/", "Company requests"]]],
+        ["Services", [["transport/vehicle/", "Vehicles"], ["transport/route/", "Routes"], ["transport/trip/", "Trips"], ["activities/activity/", "Activities"], ["packages/package/", "Travel packages"]]],
+        ["Money and bookings", [["bookings/booking/", "Bookings and passengers"], ["payments/payment/", "Payments"], ["payments/refund/", "Refund requests"]]],
+        ["Content and support", [["catalog/destination/", "Destinations"], ["catalog/review/", "Reviews"], ["catalog/cancellationrule/", "Cancellation rules"], ["support/contactmessage/", "Contact messages"]]],
+    ];
     return (
         <div className="page max-w-3xl">
             <h1 className="text-3xl font-extrabold">Admin area</h1>
             <p className="text-slate-600">Signed in as {user.email} (Platform admin).</p>
-            <section className="card"><h2 className="mb-3 text-lg font-extrabold">Manage in Django Admin</h2>
-                <div className="grid gap-2 sm:grid-cols-2">{adminLinks.map(([p, n]) => <a key={p} href={`${Api_Url}/admin/${p}`} target="_blank" rel="noreferrer" className="btn-outline justify-between">{n}<ExternalLink className="h-4 w-4" aria-hidden="true" /></a>)}</div></section>
+            <p className="text-sm text-slate-600">Each link opens Django admin, which asks you to sign in separately. To onboard a company: add the company with its owner, then approve it.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+                {groups.map(([title, links]) => (
+                    <section key={title} className="card"><h2 className="mb-2 text-lg font-extrabold">{title}</h2>
+                        <ul className="divide-y divide-line">{links.map(([p, n]) => <li key={p}><a href={`${Api_Url}/admin/${p}`} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 py-2.5 text-sm font-semibold hover:text-brand-dark">{n}<ExternalLink className="h-4 w-4" aria-hidden="true" /></a></li>)}</ul></section>))}
+            </div>
             <section className="card"><h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold"><ScanLine className="h-5 w-5" aria-hidden="true" />Verify a ticket</h2>
                 <form onSubmit={verify} className="space-y-3"><label className="label">Ticket code (QR text)<textarea className="field mt-1 h-24 py-2 font-mono text-xs" required value={token} onChange={(e) => setToken(e.target.value)} /></label>
                     <button className="btn">Verify</button></form>
