@@ -16,6 +16,7 @@ from packages.models import Departure
 from transport.models import Trip
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from datetime import timedelta
 from django.core import signing
 
@@ -64,6 +65,9 @@ def my_bookings(user):
 
 
 def check_unpaid_limit(user):
+    """Call inside a transaction: the user row lock stops parallel requests slipping past the limit."""
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    release_expired_holds()
     if (
         Booking.objects.filter(user=user, status=Booking.Status.PENDING).count()
         >= MAX_UNPAID_BOOKINGS
@@ -171,7 +175,7 @@ class HoldCapacityView(APIView):
             departure = get_object_or_404(
                 Departure.objects.select_related("package__provider"),
                 pk=data["departure_id"],
-                start_date__gt=now.date(),
+                start_date__gt=timezone.localdate(),
                 package__is_active=True,
                 package__provider__status="APPROVED",
             )
@@ -186,11 +190,11 @@ class HoldCapacityView(APIView):
             slot
             and slot.activity.max_weight_kg
             and any(
-                p.get("weight_kg", 0) > slot.activity.max_weight_kg for p in passengers
+                p.get("weight_kg") is None or p["weight_kg"] > slot.activity.max_weight_kg for p in passengers
             )
         ):
             raise ValidationError(
-                f"Maximum weight is {slot.activity.max_weight_kg} kg."
+                f"Give each traveller's weight. The maximum is {slot.activity.max_weight_kg} kg."
             )
         with transaction.atomic():
             check_unpaid_limit(request.user)
@@ -239,7 +243,7 @@ class CancelBookingView(APIView):
             refund = cancel_booking(
                 booking,
                 by=request.user,
-                reason=request.data.get("reason") or "Cancelled by customer",
+                reason=str(request.data.get("reason") or "Cancelled by customer")[:255],
             )
         except ValueError as exc:
             raise ValidationError(str(exc))

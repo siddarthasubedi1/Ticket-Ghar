@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from bookings.models import Booking
@@ -19,6 +20,8 @@ from .models import Payment, Refund
 
 log = logging.getLogger("payments")
 PENDING_GIVE_UP = timedelta(hours=2)
+# Superseded or abandoned gateway attempts can still be paid, so they are re-checked for this long.
+LATE_PAYMENT_WINDOW = timedelta(hours=24)
 
 
 class PaymentRejected(Exception):
@@ -82,7 +85,30 @@ def _apply_success(payment, tx_id, response):
             defaults={"amount": payment.amount, "percent": 100},
         )
         log.warning("payment %s succeeded but booking %s could not be confirmed; refund raised", payment.reference, booking.code)
+    elif outcome == "already_confirmed":
+        if booking.payments.filter(status=Payment.Status.SUCCESS).exclude(pk=payment.pk).exists():
+            Refund.objects.get_or_create(
+                payment=payment, reason="Duplicate payment for an already paid booking",
+                defaults={"amount": payment.amount, "percent": 100},
+            )
+            log.warning("duplicate payment %s for booking %s; refund raised", payment.reference, booking.code)
+            return "duplicate_refund"
+    if outcome != "needs_refund":
+        # Paid online, so any open "cash in hand" promise for this booking must not be collected too.
+        booking.payments.filter(gateway=Payment.Gateway.CASH, status=Payment.Status.INITIATED).update(
+            status=Payment.Status.CANCELLED, failure_reason="Paid online"
+        )
     return outcome
+
+
+def _close(payment, new_status, response, reason=""):
+    """Record an unsuccessful gateway answer. An already closed attempt keeps its status."""
+    if payment.status == Payment.Status.INITIATED:
+        _transition(payment, new_status)
+        payment.failure_reason = reason
+    payment.verification_response = response
+    payment.save()
+    return payment, payment.status.lower()
 
 
 @transaction.atomic
@@ -108,17 +134,10 @@ def verify_payment(payment_id, *, esewa_data=None):
                 and (res.get("product_code") in (None, settings.ESEWA_PRODUCT_CODE))
             )
             if not ok:
-                payment.failure_reason = "Gateway amount/reference mismatch"
-                _transition(payment, Payment.Status.FAILED)
-                payment.verification_response = res
-                payment.save()
-                return payment, "failed"
+                return _close(payment, Payment.Status.FAILED, res, "Gateway amount/reference mismatch")
             return payment, _apply_success(payment, str(res.get("ref_id") or (cb.get("transaction_code") if esewa_data else "") or ""), res)
         if status == "CANCELED":
-            _transition(payment, Payment.Status.CANCELLED)
-            payment.verification_response = res
-            payment.save()
-            return payment, "cancelled"
+            return _close(payment, Payment.Status.CANCELLED, res)
         return _maybe_give_up(payment, res)  # PENDING / AMBIGUOUS / NOT_FOUND: not paid (yet)
 
     # Khalti
@@ -129,18 +148,10 @@ def verify_payment(payment_id, *, esewa_data=None):
     if status == "Completed":
         paid_ok = int(res.get("total_amount", 0)) == int((payment.amount * 100).to_integral_value())
         if not paid_ok:
-            payment.failure_reason = "Gateway amount mismatch"
-            _transition(payment, Payment.Status.FAILED)
-            payment.verification_response = res
-            payment.save()
-            return payment, "failed"
+            return _close(payment, Payment.Status.FAILED, res, "Gateway amount mismatch")
         return payment, _apply_success(payment, str(res.get("transaction_id") or ""), res)
     if status in ("User canceled", "Expired"):
-        _transition(payment, Payment.Status.CANCELLED if status == "User canceled" else Payment.Status.FAILED)
-        payment.failure_reason = status
-        payment.verification_response = res
-        payment.save()
-        return payment, "cancelled" if status == "User canceled" else "failed"
+        return _close(payment, Payment.Status.CANCELLED if status == "User canceled" else Payment.Status.FAILED, res, status)
     return _maybe_give_up(payment, res)  # Pending / Initiated
 
 
@@ -159,10 +170,14 @@ def _maybe_give_up(payment, response):
 
 
 def reconcile_pending(limit=200):
-    """Re-verify INITIATED payments (e.g. customer paid but closed the browser). Returns a summary dict."""
+    """Re-verify unfinished payments (e.g. customer paid but closed the browser). Returns a summary dict."""
+    now = timezone.now()
+    open_attempts = Q(status=Payment.Status.INITIATED, created_at__lt=now - timedelta(minutes=2))
+    late_attempts = Q(status__in=[Payment.Status.FAILED, Payment.Status.CANCELLED], created_at__gte=now - LATE_PAYMENT_WINDOW)
+    qs = Payment.objects.filter(open_attempts | late_attempts).exclude(gateway=Payment.Gateway.CASH)
     summary = {}
-    qs = Payment.objects.filter(status=Payment.Status.INITIATED, created_at__lt=timezone.now() - timedelta(minutes=2)).exclude(gateway=Payment.Gateway.CASH)
-    for pid in qs.order_by("created_at").values_list("id", flat=True)[:limit]:
+    # "-status" puts INITIATED first so open payments are never starved by old failed ones.
+    for pid in qs.order_by("-status", "-created_at").values_list("id", flat=True)[:limit]:
         try:
             _, outcome = verify_payment(pid)
         except (gateways.GatewayError, PaymentRejected) as exc:

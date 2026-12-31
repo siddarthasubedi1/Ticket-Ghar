@@ -428,7 +428,7 @@ def _with_pending_count(request):
     context = _each_context(request)
     pending = ChangeRequest.objects.filter(status="PENDING").count() if request.user.is_staff else 0
     if pending:
-        context["site_header"] = f"Django administration  🔔 {pending} pending request(s)"
+        context["site_header"] = f"TicketGhar administration  🔔 {pending} pending request(s)"
     return context
 
 

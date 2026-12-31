@@ -34,6 +34,12 @@ class VehicleSerializer(serializers.ModelSerializer):
     def get_photos(self, obj):
         return PhotoSerializer(obj.gallery.all(), many=True, context=self.context).data
 
+    def validate(self, attrs):
+        v = self.instance
+        if v and v.seats.exists() and any(k in attrs and attrs[k] != getattr(v, k) for k in ("total_seats", "seat_columns")):
+            raise serializers.ValidationError({"total_seats": "Seats already exist for this vehicle. Ask the admin to change its layout."})
+        return attrs
+
     def validate_number(self, value):
         value = value.strip().upper()
         qs = Vehicle.objects.filter(number__iexact=value)

@@ -14,6 +14,10 @@ def health_check(request):
     )
 
 
+admin.site.site_header = "TicketGhar administration"
+admin.site.site_title = "TicketGhar admin"
+admin.site.index_title = "Manage the platform"
+
 urlpatterns = [
     path("", health_check, name="health-check"),
     path("admin/", admin.site.urls),

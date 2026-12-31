@@ -1,7 +1,7 @@
 """Booking state machine and capacity logic.
 
 Booking states:  PENDING -> CONFIRMED | CANCELLED | EXPIRED
-                 EXPIRED/CANCELLED -> CONFIRMED only through confirm_booking() when a verified payment
+                 EXPIRED -> CONFIRMED only through confirm_booking() when a verified payment
                  arrives late and the seats/capacity can still be re-reserved (otherwise a refund is raised).
                  CONFIRMED -> CANCELLED (cancel_booking, with refund per CancellationRule).
 Every transition happens inside a transaction with the booking row locked.
@@ -12,6 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.core import signing
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
@@ -121,6 +122,8 @@ def _reacquire(booking):
             return False
         TripSeat.objects.filter(id__in=seat_ids).update(status=TripSeat.Status.HELD, booking=booking)
         return True
+    if departure_time(booking) <= timezone.now():
+        return False
     target = lock_capacity(TimeSlot, booking.time_slot_id) if booking.time_slot_id else lock_capacity(Departure, booking.departure_id)
     if target.capacity - target.booked_count < booking.quantity:
         return False
@@ -137,7 +140,9 @@ def confirm_booking(booking_id):
     booking = Booking.objects.select_for_update(of=("self",)).select_related("trip__vehicle", "user").get(pk=booking_id)
     if booking.status == Booking.Status.CONFIRMED:
         return booking, "already_confirmed"
-    if booking.status in (Booking.Status.EXPIRED, Booking.Status.CANCELLED):
+    if booking.status == Booking.Status.CANCELLED:
+        return booking, "needs_refund"  # never revive something the customer or operator cancelled
+    if booking.status == Booking.Status.EXPIRED:
         if not _reacquire(booking):
             return booking, "needs_refund"
     # Seats: recheck they are still ours, then book them.
@@ -177,7 +182,7 @@ def refund_percent_for(booking, now=None):
 
 
 @transaction.atomic
-def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
+def cancel_booking(booking, *, by=None, reason="Cancelled by customer", by_operator=False):
     """Cancel a PENDING or CONFIRMED booking. Returns the Refund created (or None).
 
     Confirmed + paid bookings get a REQUESTED Refund sized by the provider's CancellationRule.
@@ -188,9 +193,9 @@ def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
     if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
         raise ValueError("This booking can't be cancelled.")
     was_confirmed = booking.status == Booking.Status.CONFIRMED
-    if was_confirmed and departure_time(booking) <= timezone.now():
+    if was_confirmed and not by_operator and departure_time(booking) <= timezone.now():
         raise ValueError("This booking has already started and can't be cancelled.")
-    percent = refund_percent_for(booking) if was_confirmed else 100
+    percent = refund_percent_for(booking) if was_confirmed and not by_operator else 100
     booking.status = Booking.Status.CANCELLED
     booking.cancelled_at = timezone.now()
     booking.cancel_reason = reason[:255]
@@ -199,6 +204,10 @@ def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
         free_seats([booking.id])
     else:
         release_capacity(booking)
+    # Cash that was never collected must not stay "due".
+    Payment.objects.filter(booking=booking, gateway=Payment.Gateway.CASH, status=Payment.Status.INITIATED).update(
+        status=Payment.Status.CANCELLED, failure_reason="Booking cancelled"
+    )
     refund = None
     if was_confirmed:
         payment = (
@@ -213,3 +222,22 @@ def cancel_booking(booking, *, by=None, reason="Cancelled by customer"):
                 payment=payment, amount=amount, percent=percent, reason=reason, requested_by=by
             )
     return refund
+
+
+@transaction.atomic
+def cancel_trip_bookings(trip):
+    """The operator cancelled a trip: cancel every live booking with a full refund. Safe to run again."""
+    live = Booking.objects.filter(trip=trip, status__in=[Booking.Status.PENDING, Booking.Status.CONFIRMED])
+    count = 0
+    for booking in live:
+        cancel_booking(booking, reason="Trip cancelled by the operator", by_operator=True)
+        if booking.contact_email:
+            message = (
+                f"Your TicketGhar booking {booking.code} was cancelled because the operator cancelled the trip.\n"
+                "If you paid, a full refund has been requested."
+            )
+            transaction.on_commit(
+                lambda m=message, to=booking.contact_email: send_mail("Your trip was cancelled", m, None, [to], fail_silently=True)
+            )
+        count += 1
+    return count

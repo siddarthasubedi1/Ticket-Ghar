@@ -1,12 +1,16 @@
 from datetime import timedelta
 from decimal import Decimal
 
+from django import forms
+from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from .approvals import submit
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -31,6 +35,28 @@ from .serializers import (
 )
 
 MANAGERS = {"OWNER", "MANAGER"}
+# Gross revenue includes later-refunded payments; refunds are subtracted once, separately.
+PAID_STATUSES = [Payment.Status.SUCCESS, Payment.Status.REFUNDED]
+
+
+def date_param(q, name):
+    value = q.get(name)
+    if not value:
+        return None
+    try:
+        parsed = parse_date(value)
+    except ValueError:
+        parsed = None
+    if not parsed:
+        raise ValidationError({name: "Use the format YYYY-MM-DD."})
+    return parsed
+
+
+def id_param(q, name):
+    value = q.get(name)
+    if value and not value.isdigit():
+        raise ValidationError({name: "Must be a number."})
+    return value
 
 
 class CompanyView:
@@ -63,8 +89,13 @@ class RequestView(CompanyView, APIView):
         return Response([{"id": r.id, "kind": r.kind, "status": r.status, "data": r.data, "created_at": r.created_at}
                          for r in request.provider.change_requests.all()[:100]])
 
+    write_roles = MANAGERS
+
     def post(self, request):
-        submit(request, request.data.get("kind"), request.data.get("data") or {})
+        data = request.data.get("data") or {}
+        if not isinstance(data, dict):
+            raise ValidationError({"data": "Send the details as an object."})
+        submit(request, request.data.get("kind"), data)
         return Response({"message": "Request sent to the admin for approval."}, status=202)
 
 
@@ -101,11 +132,11 @@ class OverviewView(CompanyView, APIView):
         )
         seats = {r["status"]: r["n"] for r in seat_rows}
         slot = TimeSlot.objects.filter(activity__provider=p, starts_at__gt=now).aggregate(c=Sum("capacity"), b=Sum("booked_count"))
-        dep = Departure.objects.filter(package__provider=p, start_date__gt=now.date()).aggregate(c=Sum("capacity"), b=Sum("booked_count"))
+        dep = Departure.objects.filter(package__provider=p, start_date__gt=timezone.localdate()).aggregate(c=Sum("capacity"), b=Sum("booked_count"))
         capacity = (sum(seats.values()) + (slot["c"] or 0) + (dep["c"] or 0))
         taken = (seats.get("BOOKED", 0) + seats.get("HELD", 0) + (slot["b"] or 0) + (dep["b"] or 0))
 
-        paid = Payment.objects.filter(booking__in=bookings, status=Payment.Status.SUCCESS, paid_at__gte=start)
+        paid = Payment.objects.filter(booking__in=bookings, status__in=PAID_STATUSES, paid_at__gte=start)
         revenue = paid.aggregate(t=Sum("amount"))["t"] or Decimal("0")
         refunded = Refund.objects.filter(
             payment__booking__in=bookings, status__in=["APPROVED", "COMPLETED"], created_at__gte=start
@@ -122,7 +153,7 @@ class OverviewView(CompanyView, APIView):
                 "trips": Trip.objects.filter(vehicle__provider=p).count(),
                 "upcoming_trips": Trip.objects.filter(vehicle__provider=p, status="SCHEDULED", departure_at__gt=now).count(),
                 "upcoming_slots": TimeSlot.objects.filter(activity__provider=p, starts_at__gt=now).count(),
-                "upcoming_departures": Departure.objects.filter(package__provider=p, start_date__gt=now.date()).count(),
+                "upcoming_departures": Departure.objects.filter(package__provider=p, start_date__gt=timezone.localdate()).count(),
             },
             "bookings": {"total": sum(by_status.values()), **{k.lower(): v for k, v in by_status.items()}},
             "capacity": {
@@ -176,8 +207,13 @@ class VehiclePhotos(CompanyView, APIView):
             raise ValidationError({"image": "Choose a file."})
         if kind not in GalleryImage.ImageType.values:
             raise ValidationError({"image_type": "Unknown photo type."})
-        if image.size > 5 * 1024 * 1024 or not (image.content_type or "").startswith("image/"):
-            raise ValidationError({"image": "Upload an image under 5 MB."})
+        if image.size > settings.MAX_UPLOAD_MB * 1024 * 1024:
+            raise ValidationError({"image": f"Upload an image under {settings.MAX_UPLOAD_MB} MB."})
+        try:
+            # Checks the real file content and the extension, not the browser-supplied content type.
+            forms.ImageField().clean(image)
+        except DjangoValidationError:
+            raise ValidationError({"image": "Upload a valid JPG, PNG, WEBP or GIF image."})
         ct = ContentType.objects.get_for_model(self.model)
         photo = GalleryImage.objects.create(content_type=ct, object_id=vehicle.pk, image=image, image_type=kind, caption=request.data.get("caption", ""))
         return Response({"id": photo.id, "url": request.build_absolute_uri(photo.image.url), "image_type": kind}, status=201)
@@ -226,14 +262,14 @@ class TripListCreate(RequestOnCreate, CompanyView, generics.ListCreateAPIView):
 
     def get_queryset(self):
         qs, q = trips_for(self.provider), self.request.query_params
-        if q.get("vehicle"):
+        if id_param(q, "vehicle"):
             qs = qs.filter(vehicle_id=q["vehicle"])
         if q.get("status"):
             qs = qs.filter(status=q["status"])
-        if q.get("date_from"):
-            qs = qs.filter(departure_at__date__gte=q["date_from"])
-        if q.get("date_to"):
-            qs = qs.filter(departure_at__date__lte=q["date_to"])
+        if date_param(q, "date_from"):
+            qs = qs.filter(departure_at__date__gte=date_param(q, "date_from"))
+        if date_param(q, "date_to"):
+            qs = qs.filter(departure_at__date__lte=date_param(q, "date_to"))
         if q.get("search"):
             qs = qs.filter(Q(route__origin__icontains=q["search"]) | Q(route__destination__icontains=q["search"]))
         return qs.order_by("-departure_at")
@@ -246,12 +282,16 @@ class TripDetail(CompanyView, generics.RetrieveUpdateAPIView):
     def get_queryset(self):
         return trips_for(self.provider)
 
+    @transaction.atomic
     def perform_update(self, serializer):
         trip = serializer.instance
-        new_vehicle = serializer.validated_data.get("vehicle")
-        if new_vehicle and new_vehicle.id != trip.vehicle_id and trip.bookings.filter(status__in=["PENDING", "CONFIRMED"]).exists():
-            raise ValidationError({"vehicle": "This trip already has bookings; the vehicle can't be changed."})
-        serializer.save()
+        data = serializer.validated_data
+        booked = trip.bookings.filter(status__in=["PENDING", "CONFIRMED"]).exists()
+        if booked and any(k in data and data[k] != getattr(trip, k) for k in ("departure_at", "arrival_at")):
+            raise ValidationError("This trip has bookings, so its times can't be changed. Contact TicketGhar.")
+        if trip.status == "CANCELLED" and data.get("status", "CANCELLED") != "CANCELLED":
+            raise ValidationError({"status": "A cancelled trip can't be reopened. Create a new trip."})
+        serializer.save()  # a CANCELLED status refunds bookings via bookings.signals
 
 
 class TripSeatMap(CompanyView, APIView):
@@ -318,10 +358,10 @@ class CapacityView(CompanyView, APIView):
     def get(self, request):
         now = timezone.now()
         slots = TimeSlot.objects.filter(activity__provider=request.provider, starts_at__gt=now).select_related("activity")
-        deps = Departure.objects.filter(package__provider=request.provider, start_date__gt=now.date()).select_related("package")
-        if request.query_params.get("activity"):
+        deps = Departure.objects.filter(package__provider=request.provider, start_date__gt=timezone.localdate()).select_related("package")
+        if id_param(request.query_params, "activity"):
             slots = slots.filter(activity_id=request.query_params["activity"])
-        if request.query_params.get("package"):
+        if id_param(request.query_params, "package"):
             deps = deps.filter(package_id=request.query_params["package"])
         return Response({
             "slots": TimeSlotSerializer(slots[:200], many=True).data,
@@ -339,14 +379,14 @@ def filtered_bookings(provider, q):
     )
     if q.get("status"):
         qs = qs.filter(status=q["status"])
-    if q.get("trip"):
+    if id_param(q, "trip"):
         qs = qs.filter(trip_id=q["trip"])
-    if q.get("vehicle"):
+    if id_param(q, "vehicle"):
         qs = qs.filter(trip__vehicle_id=q["vehicle"])
-    if q.get("date_from"):
-        qs = qs.filter(created_at__date__gte=q["date_from"])
-    if q.get("date_to"):
-        qs = qs.filter(created_at__date__lte=q["date_to"])
+    if date_param(q, "date_from"):
+        qs = qs.filter(created_at__date__gte=date_param(q, "date_from"))
+    if date_param(q, "date_to"):
+        qs = qs.filter(created_at__date__lte=date_param(q, "date_to"))
     if q.get("search"):
         s = q["search"]
         qs = qs.filter(Q(code__icontains=s) | Q(passengers__name__icontains=s) | Q(user__first_name__icontains=s)
@@ -390,7 +430,7 @@ class RevenueView(CompanyView, APIView):
         group = request.query_params.get("group", "day")
         start = period_start(request.query_params.get("period", "90d"))
         trunc = TruncMonth if group == "month" else TruncDate
-        paid = Payment.objects.filter(booking__in=provider_bookings(request.provider), status="SUCCESS", paid_at__gte=start)
+        paid = Payment.objects.filter(booking__in=provider_bookings(request.provider), status__in=PAID_STATUSES, paid_at__gte=start)
         rows = paid.annotate(d=trunc("paid_at")).values("d").annotate(revenue=Sum("amount"), n=Count("id")).order_by("d")
         refunds = Refund.objects.filter(
             payment__booking__in=provider_bookings(request.provider), status__in=["APPROVED", "COMPLETED"], created_at__gte=start

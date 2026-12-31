@@ -8,7 +8,9 @@ from django.utils import timezone
 from .validators import validate_document
 from django.utils.text import slugify
 
-private_storage = FileSystemStorage(location=str(settings.PRIVATE_MEDIA_ROOT))
+def private_storage():
+    """A callable, so migrations don't record one computer's folder path."""
+    return FileSystemStorage(location=str(settings.PRIVATE_MEDIA_ROOT))
 
 
 class Amenity(models.Model):
